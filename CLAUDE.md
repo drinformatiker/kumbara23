@@ -54,6 +54,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `npm install` – Abhängigkeiten installieren
 - `npm run dev` – Server mit Auto-Neustart, http://localhost:3100
 - `npm start` – Server normal starten
+- `QutiyaXeri-starten.bat` (Doppelklick) – Server unabhängig von Claude starten, öffnet den Browser; Fenster schließen = Server aus
 - `npm run create-admin -- --email x@y.de --name "Name"` – ersten Admin einmalig anlegen (braucht Secret Key in .env)
 - `npm run test:rechte` – automatischer Rechte-Test (startet Server auf Port 3199, legt Testkonten an und löscht sie wieder; Einträge im Änderungsprotokoll bleiben)
 - (folgt: `npm run notify -- --dry-run`)
