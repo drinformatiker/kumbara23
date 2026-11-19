@@ -77,4 +77,7 @@ app.listen(PORT, (err) => {
     process.exit(1);
   }
   console.log(`QutîyaXeri läuft auf http://localhost:${PORT}`);
+  if (process.env.ERINNERUNG_ZEITPLAN === 'an') {
+    require('./notify').zeitplanStarten();
+  }
 });

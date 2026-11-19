@@ -304,6 +304,44 @@ async function main() {
     if (su?.user?.id) angelegt.push(su.user.id);
     pruefe('Registrierung über die Supabase-API ist gesperrt', !!suErr && !su?.user, suErr?.message || 'Registrierung ging durch!');
 
+    // ---------- E-Mail-Erinnerung ----------
+    const { mailsBauen, erinnerungSenden } = require('../src/notify');
+    const box = (id, status, wer, extra = {}) => ({
+      id, code: id, title: `Box ${id}`, street: 'Teststr.', house_number: '1', zip: '12345', city: 'Teststadt',
+      lat: 50, lng: 7, assigned_to: wer, assigned_name: wer ? `Person ${wer}` : null,
+      next_due_at: status === 'ueberfaellig' ? '2026-11-10' : '2026-11-20', due_status: status, status: 'aktiv', open_problems: 0, ...extra,
+    });
+    const leute = [
+      { id: 'A', full_name: 'Anna Admin', email: 'a@example.com', role: 'admin', notify_email: true, active: true },
+      { id: 'V', full_name: 'Veli Vorstand', email: 'v@example.com', role: 'vorstand', notify_email: true, active: true },
+      { id: 'O', full_name: 'Olga Ohne', email: 'o@example.com', role: 'vorstand', notify_email: false, active: true },
+      { id: 'X', full_name: 'Xaver Aus', email: 'x@example.com', role: 'vorstand', notify_email: true, active: false },
+    ];
+    const testMails = mailsBauen({
+      heute: '2026-11-16', appUrl: 'https://app.example',
+      boxen: [box('B1', 'ueberfaellig', 'V'), box('B2', 'diese_woche', 'V'), box('B3', 'diese_woche', null), box('B4', 'diese_woche', 'O'), box('B5', 'diese_woche', 'X'), box('B6', 'spaeter', 'V')],
+      personen: leute,
+      probleme: [{ text: 'Deckel <kaputt>', created_at: '2026-11-15', box: { id: 'B3', title: 'Box B3', code: 'B3' } }],
+    });
+    const anV = testMails.find((m) => m.an === 'v@example.com');
+    const anA = testMails.find((m) => m.an === 'a@example.com');
+    pruefe('Mail: Vorstand bekommt nur seine fälligen Boxen', anV && anV.boxen === 2 && anV.text.includes('Box B1') && !anV.text.includes('Box B6') && !anV.text.includes('Box B3'));
+    pruefe('Mail: Betreff nennt überfällig und diese Woche', anV?.betreff === 'QutîyaXeri: 2 Boxen leeren (1 überfällig, 1 diese Woche)', anV?.betreff);
+    pruefe('Mail: ohne Haken oder deaktiviert keine Mail', !testMails.some((m) => ['o@example.com', 'x@example.com'].includes(m.an)));
+    pruefe('Mail: Admin-Übersicht mit allen fälligen, Niemand-Hinweis und Problem',
+      anA && anA.boxen === 5 && anA.text.includes('niemanden zugewiesen') && anA.text.includes('Deckel <kaputt>') && anA.html.includes('Deckel &lt;kaputt&gt;') && !anA.html.includes('<kaputt>'));
+    pruefe('Mail: Google-Maps-Link und Link zur Box', anV?.text.includes('https://www.google.com/maps/search/?api=1&query=50%2C7') && anV?.html.includes('https://app.example/box?id=B1'));
+    const ruhig = mailsBauen({ heute: '2026-11-16', appUrl: 'x', boxen: [box('B6', 'spaeter', 'V')], personen: leute, probleme: [] });
+    pruefe('Mail: nichts fällig, keine Probleme = keine Mail', ruhig.length === 0);
+
+    const probe = await erinnerungSenden({ probelauf: true, log: () => {} });
+    pruefe('Probelauf mit echten Daten läuft ohne Versand', probe.probelauf === true && Array.isArray(probe.mails));
+
+    const { error: vMailRunErr } = await vorstandAktiv.c.from('mail_runs').insert({ week_start: '2000-01-03' });
+    pruefe('Vorstand kann keinen Versand-Eintrag anlegen', !!vMailRunErr, vMailRunErr?.message);
+    const { error: aMailRunErr } = await admin.c.from('mail_runs').insert({ week_start: '2000-01-03' });
+    pruefe('Auch Admin kann Versand-Eintrag nur über den Server anlegen', !!aMailRunErr, aMailRunErr?.message);
+
     // Adresse zerlegen (Modul aus dem Browser)
     const modulText = require('fs').readFileSync(path.join(__dirname, '../public/js/adresse-teilen.js'), 'utf8');
     const { adresseTeilen } = await import(`data:text/javascript,${encodeURIComponent(modulText)}`);

@@ -38,7 +38,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - [x] Phase 4 Boxen verwalten (Liste mit Suche/Filter/Sortierung, Anlegen/Bearbeiten, Karte mit verschiebbarem Pin, Adresssuche über Server-Proxy, Zuweisung; `npm run test:rechte` 45/45, Browser-Test Handy + Desktop)
 - [x] Phase 5 Leerungen + Notizen („Jetzt geleert“, anderes Datum + Anmerkung, Historie, Rückgängig 24 h, Notizen mit Haken „Problem“, erledigt/wieder öffnen; `npm run test:rechte` 64/64, Browser-Test Handy + Desktop, Admin- und Vorstandssicht)
 - [x] Phase 6 Dashboard (Zähler überfällig/diese Woche/in Ordnung → Box-Liste gefiltert, nächste 5 Leerungen mit „Nur meine“ und Google-Maps-Link, Karte aller aktiven Boxen in Ampelfarben + goldener Ring bei Problem, offene Probleme: Admin alle, Vorstand eigene; `npm run test:rechte` 70/70, Browser-Test Handy + Desktop)
-- [ ] Phase 7 E-Mail-Erinnerung (Mo 7:00)
+- [~] Phase 7 E-Mail-Erinnerung (Mo 7:00): fertig gebaut und mit Probelauf getestet (`npm run test:rechte` 87/87). Offen: SMTP-Daten in .env, dann echter Testversand (`--test-an=`), danach Haken.
 - [ ] Phase 7b Änderungsprotokoll-Seite + PWA
 - [ ] Phase 7c Optional: QR-Code-Druckseite
 - [ ] Phase 7d Datenschutz (Seite, Einwilligung, Anonymisierung, Export)
@@ -57,7 +57,9 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `QutiyaXeri-starten.bat` (Doppelklick) – Server unabhängig von Claude starten, öffnet den Browser; Fenster schließen = Server aus
 - `npm run create-admin -- --email x@y.de --name "Name"` – ersten Admin einmalig anlegen (braucht Secret Key in .env)
 - `npm run test:rechte` – automatischer Rechte-Test (startet Server auf Port 3199, legt Testkonten an und löscht sie wieder; Einträge im Änderungsprotokoll bleiben)
-- (folgt: `npm run notify -- --dry-run`)
+- `npm run notify -- --dry-run` – Montags-Erinnerung nur anzeigen
+- `npm run notify -- --test-an=adresse@…` – alle Mails nur an diese Adresse (Betreff „[TEST für …]“), zählt nicht als Wochenversand
+- `npm run notify` – echter Versand (einmal pro Woche, Sperre über Tabelle `mail_runs`); `--erzwingen` sendet trotzdem
 
 ## Struktur
 - `src/server.js` – Express-Server: Sicherheits-Header/CSP, `/config.js` (URL + öffentlicher Key), API unter `/api`, liefert `public/` aus (ohne `.html`-Endung erreichbar)
@@ -81,7 +83,8 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - ACHTUNG Supabase: Bei Mehrfach-Insert werden fehlende Felder `null` statt Standardwert → immer alle Pflichtfelder mitsenden.
 - Bibliotheken kommen aus node_modules unter `/vendor/...` (kein CDN, keine Google Fonts → DSGVO)
 - `supabase/migrations/` – SQL-Migrationen
-- `scripts/` – create-admin, test-rechte
+- `src/notify.js` – Montags-Erinnerung: `mailsBauen()` (rein, getestet), `erinnerungSenden()` (service_role liest Daten, Nodemailer sendet), `zeitplanStarten()` (nur wenn `ERINNERUNG_ZEITPLAN=an` in .env: Montag ab 7:00 Berlin, holt nach wenn Server um 7 Uhr aus war). Vorstand: eigene fällige Boxen (überfällig + bis Sonntag); Admin: nur Übersicht (alle fälligen, „niemand zugewiesen“, offene Probleme). Keine Mail, wenn nichts anliegt. Läuft der Versand komplett schief, wird der `mail_runs`-Eintrag wieder freigegeben.
+- `scripts/` – create-admin, test-rechte, notify
 
 ## Gestaltung
 - Schrift Atkinson Hyperlegible Next (selbst gehostet, gut lesbar auch für Ältere), Farben Petrol `#1f5c55`, Tinte `#17302c`, Messing `#c4912f` (nur Akzent), Papier `#eef3f0`.
