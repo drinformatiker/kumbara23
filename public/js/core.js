@@ -67,6 +67,51 @@ export async function api(pfad, { method = 'GET', body } = {}) {
   return json;
 }
 
+// ---------- Boxen: Texte und Daten ----------
+
+export const STANDORTE = { privat: 'Privat', laden: 'Laden', sonstiges: 'Sonstiges' };
+
+const fmtDatum = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const fmtWochentag = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+
+// Datumswerte aus der Datenbank sind "YYYY-MM-DD" (ohne Uhrzeit) → als UTC lesen, damit nichts verrutscht
+export function datum(iso, mitWochentag = false) {
+  if (!iso) return '';
+  const d = new Date(`${iso}T00:00:00Z`);
+  return (mitWochentag ? fmtWochentag : fmtDatum).format(d);
+}
+
+function tageZwischen(a, b) {
+  return Math.round((new Date(`${b}T00:00:00Z`) - new Date(`${a}T00:00:00Z`)) / 86400000);
+}
+
+/** Fälligkeit einer Zeile aus boxes_overview → { klasse, kurz, lang } */
+export function faelligkeit(box) {
+  const tage = tageZwischen(box.today, box.next_due_at);
+  switch (box.due_status) {
+    case 'ueberfaellig':
+      return {
+        klasse: 'rot',
+        kurz: 'Überfällig',
+        lang: tage === -1 ? 'Seit gestern überfällig' : `Seit ${-tage} Tagen überfällig`,
+      };
+    case 'diese_woche':
+      return {
+        klasse: 'orange',
+        kurz: 'Diese Woche',
+        lang: tage === 0 ? 'Heute fällig' : tage === 1 ? 'Morgen fällig' : `Fällig ${datum(box.next_due_at, true)}`,
+      };
+    case 'eingezogen':
+      return { klasse: 'grau', kurz: 'Eingezogen', lang: 'Eingezogen' };
+    default:
+      return { klasse: 'gruen', kurz: 'In Ordnung', lang: `Fällig am ${datum(box.next_due_at)}` };
+  }
+}
+
+export function adresse(box) {
+  return [box.street, [box.zip, box.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+}
+
 // ---------- Anmeldung ----------
 
 export async function ladeProfil(userId) {
@@ -118,6 +163,7 @@ export async function abmelden() {
 
 const ICONS = {
   start: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5',
+  boxen: 'M4 8h16v12H4zM9 12h6M2.5 8 4 4h16l1.5 4',
   benutzer: 'M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7',
   profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0',
   abmelden: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10',
@@ -139,10 +185,11 @@ function icon(name) {
   return svg;
 }
 
-/** Baut Kopfzeile und Navigation. aktiv = 'start' | 'benutzer' | 'profil' */
+/** Baut Kopfzeile und Navigation. aktiv = 'start' | 'boxen' | 'benutzer' | 'profil' */
 export function rahmen(profil, aktiv) {
   const punkte = [
     { id: 'start', href: '/', text: 'Übersicht' },
+    { id: 'boxen', href: '/boxen', text: 'Boxen' },
     profil.role === 'admin' && { id: 'benutzer', href: '/benutzer', text: 'Benutzer' },
     { id: 'profil', href: '/profil', text: 'Profil' },
   ].filter(Boolean);

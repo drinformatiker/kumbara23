@@ -152,6 +152,50 @@ async function main() {
     const wiederAn = await anmelden(vorstandMail, reset.json.startPasswort);
     pruefe('Wieder aktiviert: Anmeldung klappt', wieder.status === 200 && !!wiederAn.token, wiederAn.error?.message);
 
+    // ---------- Boxen ----------
+    const vorstandAktiv = await anmelden(vorstandMail, reset.json.startPasswort);
+    const vId = neu.json.id;
+    const gestern = new Date(Date.now() - 86400000 * 95).toISOString().slice(0, 10);
+    const { data: neueBoxen, error: boxErr } = await admin.c.from('boxes').insert([
+      { code: `TEST-${kennung}-1`, title: 'Testbox Vorstand', host_name: 'Laden A', street: 'Teststr. 1', zip: '12345', city: 'Teststadt', assigned_to: vId, placed_at: gestern },
+      { code: `TEST-${kennung}-2`, title: 'Testbox fremd', host_name: 'Laden B', street: 'Teststr. 2', zip: '12345', city: 'Teststadt', placed_at: gestern },
+    ]).select('id, code');
+    pruefe('Admin legt Boxen an', !boxErr && neueBoxen?.length === 2, boxErr?.message);
+    const [eigeneBox, fremdeBox] = neueBoxen || [];
+
+    const { error: vNeuErr } = await vorstandAktiv.c.from('boxes').insert({ code: `TEST-${kennung}-3`, title: 'X', host_name: 'X', street: 'X', zip: '1', city: 'X' });
+    pruefe('Vorstand legt KEINE Box an', !!vNeuErr, vNeuErr?.message);
+
+    const { data: sieht } = await vorstandAktiv.c.from('boxes_overview').select('id, due_status').in('id', neueBoxen.map((b) => b.id));
+    pruefe('Vorstand sieht alle Boxen in der Übersicht', sieht?.length === 2);
+    pruefe('Fälligkeit: vor 95 Tagen aufgestellt = überfällig', sieht?.find((b) => b.id === eigeneBox.id)?.due_status === 'ueberfaellig');
+
+    const { data: eigenOk, error: eigenBoxErr } = await vorstandAktiv.c.from('boxes').update({ notes: 'Schlüssel beim Nachbarn', lat: 52.5, lng: 13.4 }).eq('id', eigeneBox.id).select('id');
+    pruefe('Vorstand bearbeitet eigene Box', !eigenBoxErr && eigenOk?.length === 1, eigenBoxErr?.message);
+
+    const { error: codeErr } = await vorstandAktiv.c.from('boxes').update({ code: 'GEHACKT' }).eq('id', eigeneBox.id);
+    pruefe('Vorstand ändert Code NICHT', !!codeErr, codeErr?.message);
+
+    const { error: abgebenErr } = await vorstandAktiv.c.from('boxes').update({ assigned_to: null }).eq('id', eigeneBox.id);
+    pruefe('Vorstand gibt Box NICHT ab', !!abgebenErr, abgebenErr?.message);
+
+    const { data: fremdOk } = await vorstandAktiv.c.from('boxes').update({ notes: 'gehackt' }).eq('id', fremdeBox.id).select('id');
+    pruefe('Vorstand bearbeitet fremde Box NICHT', (fremdOk || []).length === 0);
+
+    const { error: doppelErr } = await admin.c.from('boxes').insert({ code: eigeneBox.code, title: 'X', host_name: 'X', street: 'X', zip: '1', city: 'X' });
+    pruefe('Doppelter Code wird abgelehnt', doppelErr?.code === '23505', doppelErr?.code);
+
+    const { data: boxLog } = await admin.c.from('audit_log').select('changed_by').eq('table_name', 'boxes').eq('record_id', eigeneBox.id).eq('action', 'update');
+    pruefe('Protokoll: Box-Änderung mit Vorstand als Urheber', (boxLog || []).some((l) => l.changed_by === vId));
+
+    const geoOhne = await call('/api/geocode?q=Marienplatz%201%2C%2080331%20M%C3%BCnchen');
+    pruefe('Adresssuche nur angemeldet', geoOhne.status === 401, `Status ${geoOhne.status}`);
+    const geo = await call('/api/geocode?q=Marienplatz%201%2C%2080331%20M%C3%BCnchen', { token: vorstandAktiv.token });
+    const m = geo.json.treffer?.[0];
+    pruefe('Adresssuche findet Marienplatz München', geo.status === 200 && m && Math.abs(m.lat - 48.137) < 0.01 && Math.abs(m.lng - 11.575) < 0.01, m ? `${m.lat}, ${m.lng}` : `Status ${geo.status} ${geo.json.fehler || ''}`);
+
+    await admin.c.from('boxes').delete().in('id', neueBoxen.map((b) => b.id));
+
     // Registrierung über die Supabase-API
     const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts);
     const { data: su, error: suErr } = await anon.auth.signUp({ email: `test-signup-${kennung}@example.com`, password: crypto.randomBytes(12).toString('hex') });
@@ -161,7 +205,7 @@ async function main() {
     // Seiten
     const cfg = await fetch(`${BASE}/config.js`).then((r) => r.text());
     pruefe('config.js enthält keinen Secret Key', !cfg.includes(SUPABASE_SERVICE_ROLE_KEY) && cfg.includes(SUPABASE_ANON_KEY));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

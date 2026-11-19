@@ -35,7 +35,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
   - Windows: PowerShell blockiert `npm` (Execution Policy) → `npm.cmd ...` benutzen
 - [x] Phase 3 Login + Rollen (Login, Passwort vergessen, Pflicht-Passwortwechsel, Profil, Benutzerverwaltung für Admin; `npm run test:rechte` 30/30 bestanden, Browser-Test Handy + Desktop)
   - offen (manuell): Supabase → Authentication → URL Configuration: `http://localhost:3100/passwort` als Redirect-URL eintragen (später auch die Hostinger-Adresse), sonst führt der „Passwort vergessen“-Link ins Leere. Supabase-Standard-Mailversand ist stark begrenzt → später eigenes SMTP in Supabase eintragen.
-- [ ] Phase 4 Boxen verwalten
+- [x] Phase 4 Boxen verwalten (Liste mit Suche/Filter/Sortierung, Anlegen/Bearbeiten, Karte mit verschiebbarem Pin, Adresssuche über Server-Proxy, Zuweisung; `npm run test:rechte` 45/45, Browser-Test Handy + Desktop)
 - [ ] Phase 5 Leerungen
 - [ ] Phase 6 Dashboard (Karte + Top 5)
 - [ ] Phase 7 E-Mail-Erinnerung (Mo 7:00)
@@ -63,7 +63,12 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `src/auth.js` – `requireUser` (prüft Bearer-Token, lädt Profil, `req.db` = Client im Namen des Nutzers → RLS + Protokoll mit Urheber), `requireAdmin`
 - `src/supabase.js` – `adminClient` (service_role, nur Auth-Verwaltung) und `userClient(token)`
 - `src/routes/admin-users.js` – `POST /api/admin/users`, `PATCH /api/admin/users/:id`, `POST /api/admin/users/:id/startpasswort`; Deaktivieren = Auth-Sperre (ban) + `active=false`
-- `public/` – Frontend ohne Build: Seiten `login`, `passwort`, `index`, `profil`, `benutzer`, `datenschutz` (Platzhalter); `js/core.js` = gemeinsame Funktionen (`anmeldungPruefen`, `rahmen`, `api`, `fehlertext`)
+- `src/routes/geocode.js` – `GET /api/geocode?q=` (nur angemeldet): Proxy zu Nominatim mit User-Agent `qutiyaxeri/0.1` (optional Kontakt über `GEOCODE_CONTACT` in .env), max. 1 Anfrage/s, Cache, nur Deutschland; Adress-Treffer zuerst, Treffer < 60 m zusammengefasst
+- `public/` – Frontend ohne Build: Seiten `login`, `passwort`, `index`, `boxen`, `box` (`?neu` oder `?id=`), `profil`, `benutzer`, `datenschutz` (Platzhalter); `js/core.js` = gemeinsame Funktionen (`anmeldungPruefen`, `rahmen`, `api`, `fehlertext`, `faelligkeit`, `datum`, `adresse`)
+- Boxen werden direkt aus dem Browser per Supabase gelesen/geschrieben (RLS + Guard-Trigger schützen). Vorstand: Code und Zuständigkeit im Formular gesperrt und nicht mitgesendet.
+- Box-Liste: Filter stehen in der Adresszeile (`?faellig=…&person=…`), bleiben beim Zurückgehen erhalten. Eingezogene Boxen werden ausgeblendet (Archiv kommt in 7e).
+- Neue Box: Code-Vorschlag `BOX-###` (höchste Nummer + 1). Adresse geändert und nicht gesucht → beim Speichern automatisch suchen.
+- ACHTUNG Supabase: Bei Mehrfach-Insert werden fehlende Felder `null` statt Standardwert → immer alle Pflichtfelder mitsenden.
 - Bibliotheken kommen aus node_modules unter `/vendor/...` (kein CDN, keine Google Fonts → DSGVO)
 - `supabase/migrations/` – SQL-Migrationen
 - `scripts/` – create-admin, test-rechte
@@ -72,7 +77,8 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - Schrift Atkinson Hyperlegible Next (selbst gehostet, gut lesbar auch für Ältere), Farben Petrol `#1f5c55`, Tinte `#17302c`, Messing `#c4912f` (nur Akzent), Papier `#eef3f0`.
 - Markenzeichen: Münzschlitz (`.schlitz`); einzige Animation: Münze fällt beim Login in den Schlitz.
 - Handy: Navigation unten (Daumen), ab 900px oben im Kopf. Listen mit Trennlinien statt Kartenstapel.
-- CSP erlaubt keine Inline-Skripte/-Styles: kein `style="..."`, kein `<script>` im HTML. Für Leaflet später `img-src` um OSM-Kacheln erweitern.
+- CSP erlaubt keine Inline-Skripte/-Styles: kein `style="..."`, kein `<script>` im HTML. `img-src` erlaubt `tile.openstreetmap.org` (Kartenkacheln). Referrer-Policy `strict-origin-when-cross-origin`, weil OSM-Kacheln einen Referer verlangen.
+- Karte: Leaflet 1.9 aus node_modules, Pin als `L.divIcon` (`.pin`: Petrol mit Messingkern). Ampelfarben rot/orange/grün immer zusammen mit Text.
 
 ## Datenbank-Hinweise
 - Hilfsfunktionen im Schema `private` (nicht per API erreichbar): `is_admin()`, `is_active_user()`, `is_box_assignee(box_id)`.

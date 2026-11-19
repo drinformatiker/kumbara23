@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <title>Box – QutîyaXeri</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="inhalt" id="inhalt" hidden>
+    <p class="zurueck"><a href="/boxen" id="zurueck">Alle Boxen</a></p>
+
+    <div class="seitenkopf">
+      <div>
+        <h1 id="titel">Box</h1>
+        <p id="untertitel"></p>
+      </div>
+      <span class="faellig" id="status" hidden></span>
+    </div>
+
+    <div id="meldung" hidden></div>
+    <p class="meldung info" id="nurLesen" hidden>Nur der Admin oder die zuständige Person kann diese Box bearbeiten.</p>
+
+    <form id="formular" novalidate>
+      <fieldset class="tafel" id="fsStandort">
+        <legend>Standort</legend>
+        <div class="raster-2">
+          <div class="feld">
+            <label for="title">Name der Box</label>
+            <input id="title" type="text" maxlength="120" required>
+            <small>Zum Beispiel „Edeka Hauptstraße“ oder „Familie Ahmadi“.</small>
+          </div>
+          <div class="feld">
+            <label for="code">Code</label>
+            <input id="code" type="text" maxlength="20" required autocapitalize="characters">
+            <small>Steht auf der Box. Nur der Admin kann ihn ändern.</small>
+          </div>
+          <div class="feld">
+            <label for="location_type">Art des Standorts</label>
+            <select id="location_type">
+              <option value="privat">Privat (bei einem Mitglied)</option>
+              <option value="laden">Laden</option>
+              <option value="sonstiges">Sonstiges</option>
+            </select>
+          </div>
+          <div class="feld">
+            <label for="host_name">Gastgeber oder Laden</label>
+            <input id="host_name" type="text" maxlength="120" required>
+          </div>
+          <div class="feld">
+            <label for="host_phone">Telefon des Gastgebers <small>(freiwillig)</small></label>
+            <input id="host_phone" type="tel" maxlength="40">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="tafel" id="fsAdresse">
+        <legend>Adresse und Karte</legend>
+        <div class="raster-adresse">
+          <div class="feld feld-strasse">
+            <label for="street">Straße und Hausnummer</label>
+            <input id="street" type="text" maxlength="120" autocomplete="off" required>
+          </div>
+          <div class="feld">
+            <label for="zip">PLZ</label>
+            <input id="zip" type="text" maxlength="10" inputmode="numeric" autocomplete="off" required>
+          </div>
+          <div class="feld">
+            <label for="city">Ort</label>
+            <input id="city" type="text" maxlength="80" autocomplete="off" required>
+          </div>
+        </div>
+        <button class="knopf zweit" type="button" id="suchen">Adresse auf der Karte suchen</button>
+        <div id="trefferWahl" class="trefferwahl" hidden></div>
+        <p class="kartenhinweis" id="kartenHinweis" aria-live="polite"></p>
+        <div class="karte" id="karte" role="application" aria-label="Karte mit der Position der Box. Pin verschieben oder auf die Karte tippen, um die Position zu ändern."></div>
+      </fieldset>
+
+      <fieldset class="tafel" id="fsLeerung">
+        <legend>Leerung und Zuständigkeit</legend>
+        <div class="raster-2">
+          <div class="feld">
+            <label for="placed_at">Aufgestellt am</label>
+            <input id="placed_at" type="date" required>
+          </div>
+          <div class="feld">
+            <label for="interval_months">Leeren alle</label>
+            <select id="interval_months">
+              <option value="1">1 Monat</option>
+              <option value="2">2 Monate</option>
+              <option value="3">3 Monate</option>
+              <option value="4">4 Monate</option>
+              <option value="6">6 Monate</option>
+              <option value="12">12 Monate</option>
+            </select>
+          </div>
+          <div class="feld">
+            <label for="assigned_to">Zuständig</label>
+            <select id="assigned_to"><option value="">Niemand</option></select>
+            <small id="zustaendigHinweis">Bekommt die Erinnerungen und darf die Box bearbeiten.</small>
+          </div>
+        </div>
+        <div class="feld">
+          <label for="notes">Hinweise zur Box <small>(freiwillig)</small></label>
+          <textarea id="notes" rows="3" maxlength="2000"></textarea>
+          <small>Zum Beispiel „Box steht hinter der Kasse, Schlüssel bei Frau Müller“.</small>
+        </div>
+      </fieldset>
+
+      <div class="formular-fuss">
+        <button class="knopf" type="submit" id="speichern">Box speichern</button>
+        <a class="textknopf" href="/boxen" id="abbrechen">Abbrechen</a>
+      </div>
+    </form>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/js/box.js"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@ const path = require('path');
 const express = require('express');
 const { SUPABASE_URL, SUPABASE_ANON_KEY } = require('./supabase');
 const adminUsers = require('./routes/admin-users');
+const geocode = require('./routes/geocode');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3100;
@@ -20,14 +21,15 @@ app.use((req, res, next) => {
       "script-src 'self'",
       "style-src 'self'",
       "font-src 'self'",
-      "img-src 'self' data:",
+      "img-src 'self' data: https://tile.openstreetmap.org",
       `connect-src 'self' ${SUPABASE_URL}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join('; '),
     'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'same-origin',
+    // OSM-Kartenkacheln verlangen einen Referer; es wird nur die Domain gesendet, kein Pfad
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'DENY',
   });
   next();
@@ -44,6 +46,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/admin/users', adminUsers);
+app.use('/api/geocode', geocode);
 
 // Unbekannte API-Pfade → 404 als JSON
 app.use('/api', (req, res) => {
@@ -51,6 +54,7 @@ app.use('/api', (req, res) => {
 });
 
 // Bibliotheken aus node_modules (kein CDN → keine Daten an Dritte)
+app.use('/vendor/leaflet', express.static(path.join(ROOT, 'node_modules/leaflet/dist'), { maxAge: '30d' }));
 app.use('/vendor/supabase', express.static(path.join(ROOT, 'node_modules/@supabase/supabase-js/dist/umd')));
 app.use('/vendor/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource/atkinson-hyperlegible-next/files'), { maxAge: '30d' }));
 

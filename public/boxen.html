@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <title>Boxen – QutîyaXeri</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="inhalt" id="inhalt" hidden>
+    <div class="seitenkopf">
+      <div>
+        <h1>Boxen</h1>
+        <p id="anzahl" aria-live="polite"></p>
+      </div>
+      <a class="knopf" href="/box?neu" id="neu" hidden>Box anlegen</a>
+    </div>
+
+    <div id="meldung" hidden></div>
+
+    <form class="filterleiste" id="filter" role="search">
+      <div class="feld suche">
+        <label for="q" class="unsichtbar">Suchen</label>
+        <input id="q" type="search" placeholder="Name, Gastgeber, Adresse oder Code" autocomplete="off">
+      </div>
+      <details class="filter-mehr" id="mehr">
+        <summary>Filter und Sortierung <span id="filterAnzahl"></span></summary>
+        <div class="filter-felder">
+          <div class="feld">
+            <label for="faellig">Fälligkeit</label>
+            <select id="faellig">
+              <option value="">Alle</option>
+              <option value="ueberfaellig">Überfällig</option>
+              <option value="diese_woche">Diese Woche</option>
+              <option value="spaeter">Später</option>
+            </select>
+          </div>
+          <div class="feld">
+            <label for="person">Zuständig</label>
+            <select id="person"><option value="">Alle</option><option value="ich">Nur meine</option><option value="keine">Niemand zugewiesen</option></select>
+          </div>
+          <div class="feld">
+            <label for="typ">Standort</label>
+            <select id="typ">
+              <option value="">Alle</option>
+              <option value="privat">Privat</option>
+              <option value="laden">Laden</option>
+              <option value="sonstiges">Sonstiges</option>
+            </select>
+          </div>
+          <div class="feld">
+            <label for="stadt">Ort</label>
+            <select id="stadt"><option value="">Alle</option></select>
+          </div>
+          <div class="feld">
+            <label for="sort">Sortieren nach</label>
+            <select id="sort">
+              <option value="faellig">Fälligkeit</option>
+              <option value="name">Name</option>
+              <option value="ort">Ort</option>
+              <option value="code">Code</option>
+            </select>
+          </div>
+          <label class="schalter">
+            <input id="probleme" type="checkbox">
+            Nur mit offenem Problem
+          </label>
+        </div>
+        <button class="textknopf" type="button" id="zuruecksetzen">Filter zurücksetzen</button>
+      </details>
+    </form>
+
+    <ul class="liste boxliste" id="liste"></ul>
+    <p class="leer" id="leer" hidden></p>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/boxen.js"></script>
+</body>
+</html>
