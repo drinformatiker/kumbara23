@@ -2,30 +2,65 @@ require('dotenv').config();
 
 const path = require('path');
 const express = require('express');
+const { SUPABASE_URL, SUPABASE_ANON_KEY } = require('./supabase');
+const adminUsers = require('./routes/admin-users');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3100;
+const ROOT = path.join(__dirname, '..');
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' }));
 
-// Einfacher Gesundheitscheck (z. B. für Hostinger oder zum Testen)
+// Sicherheits-Header
+app.use((req, res, next) => {
+  res.set({
+    'Content-Security-Policy': [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self'",
+      "font-src 'self'",
+      "img-src 'self' data:",
+      `connect-src 'self' ${SUPABASE_URL}`,
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join('; '),
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'same-origin',
+    'X-Frame-Options': 'DENY',
+  });
+  next();
+});
+
+// Öffentliche Konfiguration fürs Frontend (nur URL + öffentlicher Schlüssel, nie der Secret Key)
+app.get('/config.js', (req, res) => {
+  res.type('application/javascript').set('Cache-Control', 'no-store');
+  res.send(`window.APP_CONFIG = ${JSON.stringify({ supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_ANON_KEY })};`);
+});
+
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, zeit: new Date().toISOString() });
 });
+
+app.use('/api/admin/users', adminUsers);
 
 // Unbekannte API-Pfade → 404 als JSON
 app.use('/api', (req, res) => {
   res.status(404).json({ fehler: 'Nicht gefunden' });
 });
 
-// Frontend (statische Dateien)
-app.use(express.static(path.join(__dirname, '..', 'public')));
+// Bibliotheken aus node_modules (kein CDN → keine Daten an Dritte)
+app.use('/vendor/supabase', express.static(path.join(ROOT, 'node_modules/@supabase/supabase-js/dist/umd')));
+app.use('/vendor/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource/atkinson-hyperlegible-next/files'), { maxAge: '30d' }));
+
+// Frontend
+app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 
 // Fehlerbehandlung: keine internen Details an den Browser
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).json({ fehler: 'Interner Fehler' });
+  res.status(500).json({ fehler: 'Interner Fehler. Bitte später noch einmal versuchen.' });
 });
 
 app.listen(PORT, (err) => {

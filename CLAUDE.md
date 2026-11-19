@@ -29,9 +29,10 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 ## Stand
 - [x] Phase 1 Grundgerüst (Express 5, statisches Frontend in `public/`, `/api/health`)
 - [x] Phase 2 Supabase + RLS (Projekt `spendenboxen`, ref `<projekt-ref>`, Free-Plan; 16 Rechte-Tests per SQL bestanden, Security-Advisor ohne Befund)
-  - erster Admin angelegt (19.11.2026). Offen (manuell): Sign-up im Dashboard ausschalten
+  - erster Admin angelegt (19.11.2026), Sign-up im Dashboard ausgeschaltet (per Test bestätigt)
   - Windows: PowerShell blockiert `npm` (Execution Policy) → `npm.cmd ...` benutzen
-- [ ] Phase 3 Login + Rollen
+- [x] Phase 3 Login + Rollen (Login, Passwort vergessen, Pflicht-Passwortwechsel, Profil, Benutzerverwaltung für Admin; `npm run test:rechte` 30/30 bestanden, Browser-Test Handy + Desktop)
+  - offen (manuell): Supabase → Authentication → URL Configuration: `http://localhost:3100/passwort` als Redirect-URL eintragen (später auch die Hostinger-Adresse), sonst führt der „Passwort vergessen“-Link ins Leere. Supabase-Standard-Mailversand ist stark begrenzt → später eigenes SMTP in Supabase eintragen.
 - [ ] Phase 4 Boxen verwalten
 - [ ] Phase 5 Leerungen
 - [ ] Phase 6 Dashboard (Karte + Top 5)
@@ -52,13 +53,24 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `npm run dev` – Server mit Auto-Neustart, http://localhost:3100
 - `npm start` – Server normal starten
 - `npm run create-admin -- --email x@y.de --name "Name"` – ersten Admin einmalig anlegen (braucht Secret Key in .env)
+- `npm run test:rechte` – automatischer Rechte-Test (startet Server auf Port 3199, legt Testkonten an und löscht sie wieder; Einträge im Änderungsprotokoll bleiben)
 - (folgt: `npm run notify -- --dry-run`)
 
 ## Struktur
-- `src/server.js` – Express-Server (API unter `/api`, liefert `public/` aus)
-- `public/` – Frontend (HTML/CSS/JS)
+- `src/server.js` – Express-Server: Sicherheits-Header/CSP, `/config.js` (URL + öffentlicher Key), API unter `/api`, liefert `public/` aus (ohne `.html`-Endung erreichbar)
+- `src/auth.js` – `requireUser` (prüft Bearer-Token, lädt Profil, `req.db` = Client im Namen des Nutzers → RLS + Protokoll mit Urheber), `requireAdmin`
+- `src/supabase.js` – `adminClient` (service_role, nur Auth-Verwaltung) und `userClient(token)`
+- `src/routes/admin-users.js` – `POST /api/admin/users`, `PATCH /api/admin/users/:id`, `POST /api/admin/users/:id/startpasswort`; Deaktivieren = Auth-Sperre (ban) + `active=false`
+- `public/` – Frontend ohne Build: Seiten `login`, `passwort`, `index`, `profil`, `benutzer`, `datenschutz` (Platzhalter); `js/core.js` = gemeinsame Funktionen (`anmeldungPruefen`, `rahmen`, `api`, `fehlertext`)
+- Bibliotheken kommen aus node_modules unter `/vendor/...` (kein CDN, keine Google Fonts → DSGVO)
 - `supabase/migrations/` – SQL-Migrationen
-- `scripts/` – Hilfsskripte (create-admin)
+- `scripts/` – create-admin, test-rechte
+
+## Gestaltung
+- Schrift Atkinson Hyperlegible Next (selbst gehostet, gut lesbar auch für Ältere), Farben Petrol `#1f5c55`, Tinte `#17302c`, Messing `#c4912f` (nur Akzent), Papier `#eef3f0`.
+- Markenzeichen: Münzschlitz (`.schlitz`); einzige Animation: Münze fällt beim Login in den Schlitz.
+- Handy: Navigation unten (Daumen), ab 900px oben im Kopf. Listen mit Trennlinien statt Kartenstapel.
+- CSP erlaubt keine Inline-Skripte/-Styles: kein `style="..."`, kein `<script>` im HTML. Für Leaflet später `img-src` um OSM-Kacheln erweitern.
 
 ## Datenbank-Hinweise
 - Hilfsfunktionen im Schema `private` (nicht per API erreichbar): `is_admin()`, `is_active_user()`, `is_box_assignee(box_id)`.

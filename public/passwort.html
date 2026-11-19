@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <title>Neues Passwort – Spendenboxen</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="anmeldung">
+    <div class="anmeldung-box">
+      <div class="anmeldung-kopf">
+        <span class="schlitz" aria-hidden="true"></span>
+        <h1>Neues Passwort festlegen</h1>
+        <p id="einleitung">Mindestens 10 Zeichen. Am besten ein Satz, den du dir gut merken kannst.</p>
+      </div>
+
+      <div id="meldung" hidden></div>
+
+      <form id="formular" novalidate hidden>
+        <input type="email" id="benutzername" autocomplete="username" hidden>
+        <div class="feld">
+          <label for="neu">Neues Passwort</label>
+          <input id="neu" type="password" autocomplete="new-password" minlength="10" required>
+        </div>
+        <div class="feld">
+          <label for="wdh">Neues Passwort wiederholen</label>
+          <input id="wdh" type="password" autocomplete="new-password" minlength="10" required>
+        </div>
+        <button class="knopf breit" type="submit">Passwort speichern</button>
+      </form>
+
+      <p class="anmeldung-fuss"><button class="textknopf" type="button" id="abmelden">Abmelden</button></p>
+    </div>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/passwort.js"></script>
+</body>
+</html>

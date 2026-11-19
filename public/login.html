@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <title>Anmelden – Spendenboxen</title>
+  <link rel="preload" href="/vendor/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="anmeldung">
+    <div class="anmeldung-box">
+      <div class="anmeldung-kopf">
+        <div class="einwurf" aria-hidden="true"><span class="muenze"></span><span class="schlitz"></span></div>
+        <h1>Spendenboxen</h1>
+        <p>Für Vorstand und Admin des Vereins.</p>
+      </div>
+
+      <div id="meldung" hidden></div>
+
+      <form id="anmelden" novalidate>
+        <div class="feld">
+          <label for="email">E-Mail</label>
+          <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required>
+        </div>
+        <div class="feld">
+          <label for="passwort">Passwort</label>
+          <input id="passwort" name="passwort" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="knopf breit" type="submit">Anmelden</button>
+        <p><button class="textknopf" type="button" id="zuVergessen">Passwort vergessen?</button></p>
+      </form>
+
+      <form id="vergessen" novalidate hidden>
+        <p>Gib deine E-Mail-Adresse ein. Du bekommst einen Link, mit dem du ein neues Passwort festlegst.</p>
+        <div class="feld">
+          <label for="email2">E-Mail</label>
+          <input id="email2" name="email" type="email" autocomplete="username" inputmode="email" required>
+        </div>
+        <button class="knopf breit" type="submit">Link senden</button>
+        <p><button class="textknopf" type="button" id="zuAnmelden">Zurück zur Anmeldung</button></p>
+      </form>
+
+      <p class="anmeldung-fuss">
+        Ein Konto bekommst du vom Admin des Vereins.<br>
+        <a href="/datenschutz">Datenschutz</a>
+      </p>
+    </div>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>

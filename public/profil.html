@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <title>Mein Profil – Spendenboxen</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="inhalt" id="inhalt" hidden>
+    <div class="seitenkopf">
+      <div>
+        <h1>Mein Profil</h1>
+        <p id="email"></p>
+      </div>
+    </div>
+
+    <div id="meldung" hidden></div>
+
+    <form class="tafel" id="formular" novalidate>
+      <div class="raster-2">
+        <div class="feld">
+          <label for="name">Name</label>
+          <input id="name" type="text" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="feld">
+          <label for="telefon">Telefon</label>
+          <input id="telefon" type="tel" autocomplete="tel" maxlength="40">
+          <small>Freiwillig. Sehen nur angemeldete Vereinsmitglieder.</small>
+        </div>
+      </div>
+      <label class="schalter">
+        <input id="mails" type="checkbox">
+        Montags per E-Mail erinnern, welche Boxen fällig sind
+      </label>
+      <button class="knopf" type="submit">Profil speichern</button>
+    </form>
+
+    <section class="tafel">
+      <h2>Passwort</h2>
+      <p>Du kannst dein Passwort jederzeit ändern.</p>
+      <a class="knopf zweit" href="/passwort">Passwort ändern</a>
+    </section>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/profil.js"></script>
+</body>
+</html>

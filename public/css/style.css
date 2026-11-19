@@ -1,31 +1,315 @@
+/* Spendenboxen – Gestaltung
+   Idee: der Münzschlitz der Spendenbox als einziges Markenzeichen,
+   sonst ruhig, gut lesbar, fürs Handy zuerst. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/vendor/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/vendor/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --farbe-primaer: #1e40af;
-  --farbe-text: #0f172a;
-  --farbe-hintergrund: #f8fafc;
-  --farbe-ok: #15803d;
-  --farbe-fehler: #b91c1c;
+  --tinte: #17302c;
+  --petrol: #1f5c55;
+  --petrol-dunkel: #164540;
+  --petrol-hell: #dcebe6;
+  --messing: #c4912f;
+  --messing-hell: #f6ead2;
+  --papier: #eef3f0;
+  --flaeche: #ffffff;
+  --linie: #cbd6d0;
+  --leise: #4a5f5a;
+
+  --rot: #b42318;
+  --rot-hell: #fdecea;
+  --orange: #b54708;
+  --gruen: #2e7d32;
+  --gruen-hell: #e7f4e8;
+
+  --schrift: "Atkinson Hyperlegible Next", "Segoe UI", Roboto, system-ui, sans-serif;
+  --radius-klein: 10px;
+  --radius-gross: 16px;
+  --abstand: 16px;
+  --navhoehe: 64px;
 }
 
 * { box-sizing: border-box; }
 
+html { -webkit-text-size-adjust: 100%; }
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--farbe-text);
-  background: var(--farbe-hintergrund);
+  font-family: var(--schrift);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--tinte);
+  background: var(--papier);
+  min-height: 100vh;
 }
+
+h1, h2, h3 { line-height: 1.2; margin: 0 0 0.5em; }
+h1 { font-size: 1.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0 0 1em; max-width: 68ch; }
+
+a { color: var(--petrol); text-underline-offset: 3px; }
+a:hover { color: var(--petrol-dunkel); }
+
+:focus-visible {
+  outline: 3px solid var(--messing);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.unsichtbar {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- Markenzeichen: der Münzschlitz ---------- */
+
+.schlitz {
+  display: inline-block;
+  width: 2.1rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--tinte);
+  box-shadow: inset 0 -2px 0 var(--messing);
+  flex: none;
+}
+
+.marke {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------- Formulare ---------- */
+
+.feld { display: grid; gap: 6px; margin-bottom: var(--abstand); }
+.feld label { font-weight: 700; }
+.feld small { color: var(--leise); }
+
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"], select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--tinte);
+  background: var(--flaeche);
+  border: 1.5px solid var(--linie);
+  border-radius: var(--radius-klein);
+}
+input:focus, select:focus { border-color: var(--petrol); outline: none; box-shadow: 0 0 0 3px var(--petrol-hell); }
+input[aria-invalid="true"] { border-color: var(--rot); }
+
+.schalter { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.schalter input { width: 22px; height: 22px; accent-color: var(--petrol); }
+
+.knopf {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px;
+  padding: 10px 20px;
+  font: inherit; font-weight: 700;
+  color: #fff;
+  background: var(--petrol);
+  border: 0;
+  border-radius: var(--radius-klein);
+  cursor: pointer;
+  text-decoration: none;
+}
+.knopf:hover { background: var(--petrol-dunkel); color: #fff; }
+.knopf:disabled { opacity: 0.6; cursor: progress; }
+.knopf.breit { width: 100%; }
+
+.knopf.zweit { color: var(--petrol); background: transparent; border: 1.5px solid var(--petrol); }
+.knopf.zweit:hover { background: var(--petrol-hell); color: var(--petrol-dunkel); }
+
+.knopf.klein { min-height: 40px; padding: 6px 14px; font-size: 0.95rem; }
+
+.textknopf {
+  font: inherit; color: var(--petrol); background: none; border: 0; padding: 8px 0;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+/* Rückmeldungen */
+.meldung {
+  padding: 12px 14px;
+  border-radius: var(--radius-klein);
+  border-left: 4px solid;
+  margin-bottom: var(--abstand);
+}
+.meldung.fehler { background: var(--rot-hell); border-color: var(--rot); }
+.meldung.ok { background: var(--gruen-hell); border-color: var(--gruen); }
+.meldung.info { background: var(--messing-hell); border-color: var(--messing); }
+
+/* ---------- Anmeldeseiten ---------- */
+
+.anmeldung {
+  min-height: 100vh;
+  display: grid;
+  place-items: start center;
+  padding: 12vh var(--abstand) 32px;
+}
+
+.anmeldung-box { width: 100%; max-width: 400px; }
+
+.anmeldung-kopf { margin-bottom: 28px; }
+.anmeldung-kopf h1 { margin-top: 22px; }
+.anmeldung-kopf p { color: var(--leise); margin: 0; }
+
+/* Der große Schlitz mit Münze – einmalige Bewegung beim Laden */
+.einwurf {
+  position: relative;
+  width: 112px;
+  height: 64px;
+}
+.einwurf .schlitz {
+  position: absolute; left: 0; bottom: 0;
+  width: 112px; height: 18px;
+  box-shadow: inset 0 -4px 0 var(--messing);
+}
+.einwurf .muenze {
+  position: absolute; left: 41px; bottom: 9px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e3b55a, var(--messing) 60%, #9c7020);
+  animation: einwerfen 1.1s cubic-bezier(.5, 0, .75, 0) 0.3s both;
+}
+@keyframes einwerfen {
+  from { transform: translateY(-40px); opacity: 1; }
+  85% { opacity: 1; }
+  to { transform: translateY(18px) scaleY(.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .einwurf .muenze { animation: none; opacity: 0; }
+}
+
+.anmeldung-fuss { margin-top: 28px; font-size: 0.95rem; color: var(--leise); }
+
+/* ---------- App-Rahmen ---------- */
 
 .kopf {
-  background: var(--farbe-primaer);
-  color: #fff;
-  padding: 12px 16px;
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px var(--abstand);
+  background: var(--flaeche);
+  border-bottom: 1px solid var(--linie);
+}
+.kopf .wer { font-size: 0.95rem; color: var(--leise); text-align: right; line-height: 1.3; }
+.kopf .wer strong { color: var(--tinte); display: block; }
+
+.inhalt {
+  padding: 20px var(--abstand) calc(var(--navhoehe) + 32px);
+  max-width: 880px;
+  margin: 0 auto;
 }
 
-.kopf h1 { margin: 0; font-size: 1.25rem; }
+.navigation {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex;
+  height: var(--navhoehe);
+  background: var(--flaeche);
+  border-top: 1px solid var(--linie);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.navigation a, .navigation button {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font: inherit; font-size: 0.8rem;
+  color: var(--leise);
+  background: none; border: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+.navigation svg { width: 24px; height: 24px; }
+.navigation [aria-current="page"] { color: var(--petrol); font-weight: 700; }
+.navigation [aria-current="page"] svg { stroke-width: 2.4; }
 
-.inhalt { padding: 16px; max-width: 960px; margin: 0 auto; }
+@media (min-width: 900px) {
+  .kopf { padding: 14px 32px; }
+  .navigation {
+    position: static; height: auto; border: 0; background: none; padding: 0;
+    gap: 4px; flex: 1; justify-content: center;
+  }
+  .navigation a, .navigation button {
+    flex: none; flex-direction: row; gap: 8px;
+    font-size: 1rem; padding: 8px 14px; border-radius: var(--radius-klein);
+  }
+  .navigation a:hover, .navigation button:hover { background: var(--papier); color: var(--tinte); }
+  .navigation svg { width: 20px; height: 20px; }
+  .inhalt { padding: 32px 32px 48px; }
+}
 
-.ok { color: var(--farbe-ok); font-weight: 600; }
-.fehler { color: var(--farbe-fehler); font-weight: 600; }
+/* ---------- Inhalte ---------- */
+
+.seitenkopf { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.seitenkopf h1 { margin: 0; }
+.seitenkopf p { margin: 4px 0 0; color: var(--leise); }
+
+.tafel {
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: var(--radius-gross);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.tafel > h2:first-child { margin-top: 0; }
+
+/* Listen mit Trennlinien statt Kartenstapel */
+.liste { list-style: none; margin: 0; padding: 0; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius-gross); }
+.liste > li { padding: 14px 16px; border-top: 1px solid var(--linie); }
+.liste > li:first-child { border-top: 0; }
+
+.person { display: grid; gap: 10px; }
+.person-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.person-name { font-weight: 700; }
+.person-mail { color: var(--leise); font-size: 0.95rem; overflow-wrap: anywhere; }
+.person-aktionen { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.person.inaktiv .person-name, .person.inaktiv .person-mail { color: var(--leise); text-decoration: line-through; }
+
+.marker {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem; font-weight: 700;
+  white-space: nowrap;
+}
+.marker.admin { background: var(--messing-hell); color: #6b4a0c; }
+.marker.vorstand { background: var(--petrol-hell); color: var(--petrol-dunkel); }
+.marker.aus { background: #e6e9e8; color: var(--leise); }
+
+/* Einmal angezeigtes Startpasswort */
+.geheim {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--flaeche);
+  border: 2px dashed var(--messing);
+  border-radius: var(--radius-klein);
+  font-size: 1.25rem; font-weight: 700; letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+.nach-geheim { margin-top: 14px; }
+form .schalter { margin-bottom: 20px; }
+
+.raster-2 { display: grid; gap: 0 16px; }
+@media (min-width: 640px) { .raster-2 { grid-template-columns: 1fr 1fr; } }
+
+.leer { color: var(--leise); }

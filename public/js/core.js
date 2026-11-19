@@ -1,0 +1,165 @@
+// Gemeinsame Funktionen für alle Seiten: Supabase-Client, Anmeldeprüfung, App-Rahmen.
+
+const { supabaseUrl, supabaseKey } = window.APP_CONFIG;
+export const sb = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+// ---------- Hilfen ----------
+
+export function $(sel, root = document) { return root.querySelector(sel); }
+
+export function el(tag, attrs = {}, ...kinder) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v === null || v === undefined) continue;
+    if (k === 'class') node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kind of kinder.flat()) {
+    if (kind !== null && kind !== undefined && kind !== false) node.append(kind);
+  }
+  return node;
+}
+
+export function meldung(ziel, art, text) {
+  ziel.replaceChildren();
+  if (!text) { ziel.hidden = true; return; }
+  ziel.hidden = false;
+  ziel.className = `meldung ${art}`;
+  ziel.setAttribute('role', art === 'fehler' ? 'alert' : 'status');
+  ziel.textContent = text;
+}
+
+export async function beschaeftigt(knopf, text, fn) {
+  const alt = knopf.textContent;
+  knopf.disabled = true;
+  knopf.textContent = text;
+  try { return await fn(); } finally { knopf.disabled = false; knopf.textContent = alt; }
+}
+
+// Supabase-Fehlermeldungen verständlich auf Deutsch
+export function fehlertext(err) {
+  const m = (err && (err.message || err.fehler || String(err))) || '';
+  if (/invalid login credentials/i.test(m)) return 'E-Mail oder Passwort stimmt nicht.';
+  if (/banned/i.test(m)) return 'Dieses Konto ist deaktiviert. Bitte wende dich an den Admin.';
+  if (/email not confirmed/i.test(m)) return 'Die E-Mail-Adresse ist noch nicht bestätigt.';
+  if (/rate limit|security purposes|too many/i.test(m)) return 'Zu viele Versuche. Bitte in ein paar Minuten noch einmal.';
+  if (/should be different/i.test(m)) return 'Das neue Passwort muss sich vom alten unterscheiden.';
+  if (/password should be at least|weak/i.test(m)) return 'Das Passwort ist zu kurz oder zu einfach.';
+  if (/failed to fetch|network/i.test(m)) return 'Keine Verbindung zum Server. Bitte Internet prüfen.';
+  if (/jwt|session|not authenticated/i.test(m)) return 'Sitzung abgelaufen. Bitte neu anmelden.';
+  return m || 'Unbekannter Fehler.';
+}
+
+// Aufruf der eigenen Server-API mit Anmelde-Token
+export async function api(pfad, { method = 'GET', body } = {}) {
+  const { data } = await sb.auth.getSession();
+  const res = await fetch(pfad, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.fehler || `Fehler ${res.status}`);
+  return json;
+}
+
+// ---------- Anmeldung ----------
+
+export async function ladeProfil(userId) {
+  const { data, error } = await sb
+    .from('profiles')
+    .select('id, full_name, email, phone, role, active, notify_email, must_change_password')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Prüft die Anmeldung und leitet bei Bedarf um.
+ * @param {{ nurAdmin?: boolean, passwortSeite?: boolean }} opt
+ * @returns {Promise<{ session, profil }>} – oder leitet um und gibt nie zurück
+ */
+export async function anmeldungPruefen(opt = {}) {
+  const { data } = await sb.auth.getSession();
+  const session = data.session;
+  if (!session) return weiter('/login');
+
+  let profil;
+  try {
+    profil = await ladeProfil(session.user.id);
+  } catch {
+    return weiter('/login');
+  }
+  if (!profil || !profil.active) {
+    await sb.auth.signOut();
+    return weiter('/login?grund=inaktiv');
+  }
+  if (profil.must_change_password && !opt.passwortSeite) return weiter('/passwort');
+  if (opt.nurAdmin && profil.role !== 'admin') return weiter('/');
+  return { session, profil };
+}
+
+function weiter(ziel) {
+  location.replace(ziel);
+  return new Promise(() => {}); // Seite wird verlassen
+}
+
+export async function abmelden() {
+  await sb.auth.signOut();
+  location.replace('/login');
+}
+
+// ---------- App-Rahmen ----------
+
+const ICONS = {
+  start: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5',
+  benutzer: 'M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7',
+  profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0',
+  abmelden: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10',
+};
+
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+
+/** Baut Kopfzeile und Navigation. aktiv = 'start' | 'benutzer' | 'profil' */
+export function rahmen(profil, aktiv) {
+  const punkte = [
+    { id: 'start', href: '/', text: 'Übersicht' },
+    profil.role === 'admin' && { id: 'benutzer', href: '/benutzer', text: 'Benutzer' },
+    { id: 'profil', href: '/profil', text: 'Profil' },
+  ].filter(Boolean);
+
+  const nav = el('nav', { class: 'navigation', 'aria-label': 'Hauptmenü' },
+    punkte.map((p) => el('a', { href: p.href, 'aria-current': p.id === aktiv ? 'page' : null }, icon(p.id), p.text)),
+    el('button', { type: 'button', onclick: abmelden }, icon('abmelden'), 'Abmelden'),
+  );
+
+  const kopf = el('header', { class: 'kopf' },
+    el('a', { class: 'marke', href: '/' }, el('span', { class: 'schlitz', 'aria-hidden': 'true' }), 'Spendenboxen'),
+    nav,
+    el('div', { class: 'wer' },
+      el('strong', {}, profil.full_name || profil.email),
+      profil.role === 'admin' ? 'Admin' : 'Vorstand',
+    ),
+  );
+
+  document.body.prepend(kopf);
+}

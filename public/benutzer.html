@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <title>Benutzer – Spendenboxen</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="inhalt" id="inhalt" hidden>
+    <div class="seitenkopf">
+      <div>
+        <h1>Benutzer</h1>
+        <p>Nur du als Admin legst Konten an. Eine Registrierung gibt es nicht.</p>
+      </div>
+      <button class="knopf" type="button" id="neuOeffnen" aria-expanded="false" aria-controls="neu">Benutzer anlegen</button>
+    </div>
+
+    <div id="meldung" hidden></div>
+
+    <form class="tafel" id="neu" novalidate hidden>
+      <h2>Neuer Benutzer</h2>
+      <div class="raster-2">
+        <div class="feld">
+          <label for="nName">Name</label>
+          <input id="nName" type="text" maxlength="100" autocomplete="off" required>
+        </div>
+        <div class="feld">
+          <label for="nEmail">E-Mail</label>
+          <input id="nEmail" type="email" maxlength="200" autocomplete="off" required>
+        </div>
+        <div class="feld">
+          <label for="nTelefon">Telefon <small>(freiwillig)</small></label>
+          <input id="nTelefon" type="tel" maxlength="40" autocomplete="off">
+        </div>
+        <div class="feld">
+          <label for="nRolle">Rolle</label>
+          <select id="nRolle">
+            <option value="vorstand">Vorstand – sieht alle Boxen, bearbeitet nur eigene</option>
+            <option value="admin">Admin – darf alles</option>
+          </select>
+        </div>
+      </div>
+      <button class="knopf" type="submit">Konto anlegen</button>
+      <button class="textknopf" type="button" id="neuAbbrechen">Abbrechen</button>
+    </form>
+
+    <section class="tafel" id="ergebnis" hidden tabindex="-1">
+      <h2 id="ergebnisTitel">Startpasswort</h2>
+      <p id="ergebnisText"></p>
+      <div class="geheim"><span id="ergebnisPasswort"></span><button class="knopf klein zweit" type="button" id="kopieren">Kopieren</button></div>
+      <p class="nach-geheim">Das Passwort wird nur jetzt angezeigt. Gib es der Person persönlich weiter. Beim ersten Anmelden muss sie es ändern.</p>
+      <button class="knopf zweit" type="button" id="ergebnisFertig">Fertig</button>
+    </section>
+
+    <ul class="liste" id="liste" aria-live="polite"></ul>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/benutzer.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+// Automatischer Rechte-Test für Login, Rollen und Benutzerverwaltung.
+// Startet den Server auf einem Testport, legt zwei Testkonten an, prüft alles
+// und löscht die Testkonten am Ende wieder.
+// Aufruf: npm run test:rechte
+
+require('dotenv').config();
+const { spawn } = require('child_process');
+const path = require('path');
+const crypto = require('crypto');
+const { createClient } = require('@supabase/supabase-js');
+
+const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+const PORT = 3199;
+const BASE = `http://localhost:${PORT}`;
+const opts = { auth: { autoRefreshToken: false, persistSession: false } };
+const service = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, opts);
+
+const kennung = crypto.randomBytes(4).toString('hex');
+const adminMail = `test-admin-${kennung}@example.com`;
+const vorstandMail = `test-vorstand-${kennung}@example.com`;
+const angelegt = [];
+let fehler = 0;
+
+function pruefe(name, ok, info = '') {
+  if (!ok) fehler++;
+  console.log(`${ok ? 'OK    ' : 'FEHLER'}  ${name}${info ? `  (${info})` : ''}`);
+}
+
+async function anmelden(email, password) {
+  const c = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts);
+  const { data, error } = await c.auth.signInWithPassword({ email, password });
+  return { c, token: data?.session?.access_token, error };
+}
+
+async function call(pfad, { method = 'GET', token, body } = {}) {
+  const res = await fetch(BASE + pfad, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, json: await res.json().catch(() => ({})) };
+}
+
+async function serverStarten() {
+  const proc = spawn(process.execPath, [path.join(__dirname, '..', 'src', 'server.js')], {
+    env: { ...process.env, PORT: String(PORT) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('Server startet nicht')), 10000);
+    proc.stdout.on('data', (d) => { if (String(d).includes('läuft')) { clearTimeout(t); resolve(); } });
+    proc.stderr.on('data', (d) => process.stderr.write(d));
+    proc.on('exit', (code) => reject(new Error(`Server beendet (${code})`)));
+  });
+  return proc;
+}
+
+async function main() {
+  if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error('SUPABASE_SERVICE_ROLE_KEY fehlt in .env');
+  const server = await serverStarten();
+
+  try {
+    // Test-Admin direkt anlegen
+    const adminPw = crypto.randomBytes(12).toString('base64url');
+    const { data: a, error: aErr } = await service.auth.admin.createUser({
+      email: adminMail, password: adminPw, email_confirm: true, user_metadata: { full_name: 'Test Admin' },
+    });
+    if (aErr) throw aErr;
+    angelegt.push(a.user.id);
+    await service.from('profiles').update({ role: 'admin', must_change_password: false }).eq('id', a.user.id);
+
+    const admin = await anmelden(adminMail, adminPw);
+    pruefe('Admin kann sich anmelden', !!admin.token, admin.error?.message);
+
+    // Ohne Anmeldung
+    const ohne = await call('/api/admin/users', { method: 'POST', body: { email: 'x@example.com', full_name: 'X' } });
+    pruefe('Ohne Anmeldung: Benutzer anlegen verboten', ohne.status === 401, `Status ${ohne.status}`);
+
+    // Admin legt Vorstand an
+    const neu = await call('/api/admin/users', {
+      method: 'POST', token: admin.token,
+      body: { email: vorstandMail, full_name: 'Test Vorstand', phone: '0123', role: 'vorstand' },
+    });
+    pruefe('Admin legt Vorstand an', neu.status === 201 && !!neu.json.startPasswort, `Status ${neu.status}`);
+    if (neu.json.id) angelegt.push(neu.json.id);
+
+    const doppelt = await call('/api/admin/users', {
+      method: 'POST', token: admin.token, body: { email: vorstandMail, full_name: 'Nochmal', role: 'vorstand' },
+    });
+    pruefe('Doppelte E-Mail wird abgelehnt', doppelt.status === 409, `Status ${doppelt.status}`);
+
+    const { data: vp } = await service.from('profiles').select('role, phone, must_change_password').eq('id', neu.json.id).single();
+    pruefe('Neues Profil: Rolle Vorstand, Telefon, Passwortwechsel nötig',
+      vp?.role === 'vorstand' && vp?.phone === '0123' && vp?.must_change_password === true, JSON.stringify(vp));
+
+    // Vorstand meldet sich an
+    const vorstand = await anmelden(vorstandMail, neu.json.startPasswort);
+    pruefe('Vorstand kann sich mit Startpasswort anmelden', !!vorstand.token, vorstand.error?.message);
+
+    const vAnlegen = await call('/api/admin/users', {
+      method: 'POST', token: vorstand.token, body: { email: 'y@example.com', full_name: 'Y' },
+    });
+    pruefe('Vorstand darf KEINE Benutzer anlegen', vAnlegen.status === 403, `Status ${vAnlegen.status}`);
+
+    const vPatch = await call(`/api/admin/users/${neu.json.id}`, { method: 'PATCH', token: vorstand.token, body: { role: 'admin' } });
+    pruefe('Vorstand kann sich NICHT per API zum Admin machen', vPatch.status === 403, `Status ${vPatch.status}`);
+
+    const { error: direkt } = await vorstand.c.from('profiles').update({ role: 'admin' }).eq('id', neu.json.id);
+    pruefe('Vorstand kann sich NICHT direkt in der Datenbank zum Admin machen', !!direkt, direkt?.message);
+
+    const { data: eigen, error: eigenErr } = await vorstand.c.from('profiles')
+      .update({ full_name: 'Test Vorstand Neu', must_change_password: false }).eq('id', neu.json.id).select();
+    pruefe('Vorstand ändert eigenes Profil', !eigenErr && eigen?.length === 1, eigenErr?.message);
+
+    const { data: fremd } = await vorstand.c.from('profiles').update({ full_name: 'Gehackt' }).eq('id', a.user.id).select();
+    pruefe('Vorstand ändert fremdes Profil NICHT', (fremd || []).length === 0);
+
+    const { data: protokoll } = await vorstand.c.from('audit_log').select('id');
+    pruefe('Vorstand liest Protokoll NICHT', (protokoll || []).length === 0);
+
+    // Admin: Rolle ändern + Protokoll
+    const rolle = await call(`/api/admin/users/${neu.json.id}`, { method: 'PATCH', token: admin.token, body: { role: 'admin' } });
+    pruefe('Admin ändert Rolle', rolle.status === 200 && rolle.json.role === 'admin', `Status ${rolle.status}`);
+    await call(`/api/admin/users/${neu.json.id}`, { method: 'PATCH', token: admin.token, body: { role: 'vorstand' } });
+
+    const { data: log } = await admin.c.from('audit_log')
+      .select('changed_by, old_data, new_data').eq('table_name', 'profiles').eq('record_id', neu.json.id).eq('action', 'update');
+    const rollenwechsel = (log || []).find((l) => l.old_data?.role === 'vorstand' && l.new_data?.role === 'admin');
+    pruefe('Protokoll: Rollenwechsel mit Admin als Urheber', rollenwechsel?.changed_by === a.user.id, `${(log || []).length} Einträge`);
+
+    const selbst = await call(`/api/admin/users/${a.user.id}`, { method: 'PATCH', token: admin.token, body: { active: false } });
+    pruefe('Admin kann sich NICHT selbst deaktivieren', selbst.status === 400, `Status ${selbst.status}`);
+
+    // Neues Startpasswort
+    const reset = await call(`/api/admin/users/${neu.json.id}/startpasswort`, { method: 'POST', token: admin.token });
+    const mitNeu = await anmelden(vorstandMail, reset.json.startPasswort || 'x');
+    pruefe('Neues Startpasswort funktioniert', reset.status === 200 && !!mitNeu.token, `Status ${reset.status}`);
+    const mitAlt = await anmelden(vorstandMail, neu.json.startPasswort);
+    pruefe('Altes Passwort gilt danach nicht mehr', !mitAlt.token);
+
+    // Deaktivieren
+    const aus = await call(`/api/admin/users/${neu.json.id}`, { method: 'PATCH', token: admin.token, body: { active: false } });
+    pruefe('Admin deaktiviert Vorstand', aus.status === 200 && aus.json.active === false, `Status ${aus.status}`);
+    const gesperrt = await anmelden(vorstandMail, reset.json.startPasswort);
+    pruefe('Deaktivierter kann sich NICHT anmelden', !gesperrt.token, gesperrt.error?.message);
+    const { data: nochDa } = await mitNeu.c.from('profiles').select('id');
+    pruefe('Deaktivierter sieht mit alter Sitzung nichts mehr', (nochDa || []).length === 0);
+    const api2 = await call('/api/admin/users', { method: 'POST', token: mitNeu.token, body: {} });
+    pruefe('Deaktivierter wird von der API abgewiesen', api2.status === 401 || api2.status === 403, `Status ${api2.status}`);
+
+    const wieder = await call(`/api/admin/users/${neu.json.id}`, { method: 'PATCH', token: admin.token, body: { active: true } });
+    const wiederAn = await anmelden(vorstandMail, reset.json.startPasswort);
+    pruefe('Wieder aktiviert: Anmeldung klappt', wieder.status === 200 && !!wiederAn.token, wiederAn.error?.message);
+
+    // Registrierung über die Supabase-API
+    const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts);
+    const { data: su, error: suErr } = await anon.auth.signUp({ email: `test-signup-${kennung}@example.com`, password: crypto.randomBytes(12).toString('hex') });
+    if (su?.user?.id) angelegt.push(su.user.id);
+    pruefe('Registrierung über die Supabase-API ist gesperrt', !!suErr && !su?.user, suErr?.message || 'Registrierung ging durch!');
+
+    // Seiten
+    const cfg = await fetch(`${BASE}/config.js`).then((r) => r.text());
+    pruefe('config.js enthält keinen Secret Key', !cfg.includes(SUPABASE_SERVICE_ROLE_KEY) && cfg.includes(SUPABASE_ANON_KEY));
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz']) {
+      const r = await fetch(BASE + seite);
+      pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
+    }
+  } finally {
+    for (const id of angelegt) await service.auth.admin.deleteUser(id);
+    console.log(`\nTestkonten gelöscht: ${angelegt.length}`);
+    server.kill();
+  }
+
+  console.log(fehler ? `\n${fehler} Test(s) FEHLGESCHLAGEN` : '\nAlle Tests bestanden.');
+  process.exit(fehler ? 1 : 0);
+}
+
+main().catch(async (err) => {
+  console.error('Abbruch:', err.message || err);
+  for (const id of angelegt) await service.auth.admin.deleteUser(id).catch(() => {});
+  process.exit(1);
+});
