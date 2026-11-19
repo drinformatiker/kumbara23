@@ -587,8 +587,6 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 .ue-icon:hover { background: var(--papier); color: var(--petrol); }
 .ue-icon .ue-symbol { width: 19px; height: 19px; }
 
-/* Karte: ruhig und grau, damit die Pins hervorstechen */
-.ue-karte .leaflet-tile-pane { filter: grayscale(1) brightness(1.06) contrast(0.88); }
 
 .ue-pin-icon { background: none; border: 0; }
 .ue-pin { position: relative; display: block; width: 34px; height: 44px; transform-origin: 50% 100%; transition: transform 0.15s ease; }
