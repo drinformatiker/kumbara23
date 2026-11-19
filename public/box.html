@@ -24,6 +24,10 @@
     </div>
 
     <div id="meldung" hidden></div>
+    <div class="archiv-hinweis" id="archivHinweis" hidden>
+      <p id="archivText"></p>
+      <button class="knopf zweit klein" type="button" id="reaktivieren" hidden>Wieder aktivieren</button>
+    </div>
     <p class="meldung info" id="nurLesen" hidden>Nur der Admin oder die zuständige Person kann diese Box bearbeiten.</p>
 
     <section class="tafel" id="leerungen" aria-labelledby="leerungenTitel" hidden>
@@ -175,8 +179,10 @@
       <div class="formular-fuss">
         <button class="knopf" type="submit" id="speichern">Box speichern</button>
         <a class="textknopf" href="/boxen" id="abbrechen">Abbrechen</a>
+        <button class="knopf gefahr-leise" type="button" id="entfernen" hidden>Archivieren oder löschen …</button>
       </div>
     </form>
+    <dialog class="dialog" id="dialog" aria-labelledby="dialogTitel"></dialog>
   </main>
 
   <script src="/config.js"></script>

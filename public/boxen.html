@@ -11,7 +11,7 @@
   <main class="inhalt" id="inhalt" hidden>
     <div class="seitenkopf">
       <div>
-        <h1>Boxen</h1>
+        <h1 id="titel">Boxen</h1>
         <p id="anzahl" aria-live="polite"></p>
       </div>
       <a class="knopf" href="/box?neu" id="neu" hidden>Box anlegen</a>
@@ -27,7 +27,7 @@
       <details class="filter-mehr" id="mehr">
         <summary>Filter und Sortierung <span id="filterAnzahl"></span></summary>
         <div class="filter-felder">
-          <div class="feld">
+          <div class="feld" id="faelligFeld">
             <label for="faellig">Fälligkeit</label>
             <select id="faellig">
               <option value="">Alle</option>
@@ -73,6 +73,7 @@
 
     <ul class="liste boxliste" id="liste"></ul>
     <p class="leer" id="leer" hidden></p>
+    <p class="archiv-link"><a id="archivLink" href="/boxen?archiv=1">Archiv ansehen</a></p>
   </main>
 
   <script src="/config.js"></script>

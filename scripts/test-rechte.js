@@ -296,6 +296,25 @@ async function main() {
     const { data: adminNotizWeg } = await vorstandAktiv.c.from('box_notes').delete().eq('id', adminNotiz?.[0]?.id).select('id');
     pruefe('Vorstand löscht fremde Notiz NICHT', (adminNotizWeg || []).length === 0);
 
+    // ---------- Archiv und Löschen ----------
+    const { error: vArchivErr } = await vorstandAktiv.c.from('boxes').update({ status: 'eingezogen' }).eq('id', eigeneBox.id);
+    pruefe('Vorstand archiviert KEINE Box', !!vArchivErr, vArchivErr?.message);
+    const { data: archiviert, error: archivErr } = await admin.c.from('boxes').update({ status: 'eingezogen' }).eq('id', eigeneBox.id).select('retired_at');
+    pruefe('Admin archiviert Box, Datum wird gesetzt', !archivErr && archiviert?.[0]?.retired_at === heute, archivErr?.message || JSON.stringify(archiviert));
+    const { data: archivSicht } = await vorstandAktiv.c.from('boxes_overview').select('due_status, retired_at').eq('id', eigeneBox.id).single();
+    pruefe('Archivierte Box: Status „eingezogen“ in der Übersicht', archivSicht?.due_status === 'eingezogen' && archivSicht?.retired_at === heute);
+    const { data: datumFest } = await admin.c.from('boxes').update({ retired_at: '2000-01-01' }).eq('id', eigeneBox.id).select('retired_at');
+    pruefe('Archiv-Datum lässt sich nicht von Hand ändern', datumFest?.[0]?.retired_at === heute, JSON.stringify(datumFest));
+    const { error: archivLeerErr } = await vorstandAktiv.c.from('emptyings').insert({ box_id: eigeneBox.id, emptied_at: tagVersetzt(-1) });
+    pruefe('Archivierte Box kann der Vorstand nicht leeren', !!archivLeerErr, archivLeerErr?.message);
+    const { data: reaktiviert } = await admin.c.from('boxes').update({ status: 'aktiv' }).eq('id', eigeneBox.id).select('retired_at, status');
+    pruefe('Wieder aktiviert: Archiv-Datum entfernt', reaktiviert?.[0]?.status === 'aktiv' && reaktiviert?.[0]?.retired_at === null);
+    const { data: vWeg } = await vorstandAktiv.c.from('boxes').delete().eq('id', eigeneBox.id).select('id');
+    pruefe('Vorstand löscht KEINE Box', (vWeg || []).length === 0);
+    const { data: aWeg } = await admin.c.from('boxes').delete().eq('id', fremdeBox.id).select('id');
+    const { data: logWeg } = await admin.c.from('audit_log').select('action, changed_by').eq('table_name', 'boxes').eq('record_id', fremdeBox.id).eq('action', 'delete');
+    pruefe('Admin löscht Box, Löschung steht im Protokoll', aWeg?.length === 1 && logWeg?.[0]?.changed_by === a.user.id);
+
     await admin.c.from('boxes').delete().in('id', neueBoxen.map((b) => b.id));
 
     // Registrierung über die Supabase-API

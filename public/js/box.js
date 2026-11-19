@@ -1,4 +1,4 @@
-import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, faelligkeit, adresse } from './core.js';
+import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, faelligkeit, adresse, datum } from './core.js';
 import { aktivitaetStarten } from './box-aktivitaet.js';
 import { adresseTeilen, strasseTeilen } from './adresse-teilen.js';
 
@@ -26,7 +26,8 @@ if (document.referrer.startsWith(`${location.origin}/boxen`)) {
 }
 
 if (params.get('gespeichert')) {
-  meldung(box, 'ok', params.get('gespeichert') === 'neu' ? 'Box angelegt.' : 'Änderungen gespeichert.');
+  const TEXTE = { neu: 'Box angelegt.', archiv: 'Box archiviert.', aktiv: 'Box ist wieder aktiv.' };
+  meldung(box, 'ok', TEXTE[params.get('gespeichert')] || 'Änderungen gespeichert.');
   history.replaceState(null, '', `/box?id=${boxId}`);
 }
 
@@ -119,6 +120,128 @@ if (!darfBearbeiten) {
   $('#code').disabled = true;
   $('#assigned_to').disabled = true;
   $('#zustaendigHinweis').textContent = 'Nur der Admin kann die Zuständigkeit ändern.';
+}
+
+// ---------- Archivieren, löschen, wieder aktivieren (nur Admin) ----------
+
+const dialog = $('#dialog');
+
+/**
+ * Zeigt eine Rückfrage. Gibt den Wert des gewählten Knopfs zurück, '' bei Abbrechen/Esc.
+ * wahl: große Auswahlknöpfe mit Erklärung; knoepfe: normale Knöpfe
+ */
+function frage({ titel, texte = [], wahl = [], knoepfe = [] }) {
+  return new Promise((fertig) => {
+    const form = el('form', { method: 'dialog', class: 'dialog-inhalt' },
+      el('h2', { id: 'dialogTitel' }, titel),
+      ...texte.map((t) => el('p', {}, t)),
+      wahl.length ? el('div', { class: 'dialog-wahl' }, ...wahl.map((w) => el('button', {
+        type: 'submit', value: w.wert, class: `wahl${w.gefahr ? ' gefahr' : ''}`,
+      }, el('strong', {}, w.titel), el('span', {}, w.text)))) : null,
+      el('div', { class: 'dialog-fuss' },
+        ...knoepfe.map((k) => el('button', { type: 'submit', value: k.wert, class: `knopf${k.gefahr ? ' gefahr' : ''}` }, k.text)),
+        el('button', { type: 'submit', value: '', class: 'textknopf' }, 'Abbrechen')),
+    );
+    dialog.replaceChildren(form);
+    dialog.returnValue = '';
+    let erledigt = false;
+    const ende = (wert) => {
+      if (erledigt) return;
+      erledigt = true;
+      if (dialog.open) dialog.close(wert);
+      fertig(wert);
+    };
+    // Wahl direkt beim Absenden auswerten (verlässlicher als nur das close-Ereignis)
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      ende(e.submitter?.value || '');
+    });
+    // Esc. Kein close-Ereignis benutzen: das verspätete close der vorigen Frage würde die nächste sofort schließen.
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); ende(''); }, { once: true });
+    dialog.showModal();
+    // Fokus auf die sichere Wahl (Abbrechen bzw. erste Option), nicht auf „Löschen“
+    (form.querySelector('.wahl:not(.gefahr)') || form.querySelector('.textknopf')).focus();
+  });
+}
+
+async function anzahlEintraege() {
+  const [l, n] = await Promise.all([
+    sb.from('emptyings').select('id', { count: 'exact', head: true }).eq('box_id', boxId),
+    sb.from('box_notes').select('id', { count: 'exact', head: true }).eq('box_id', boxId),
+  ]);
+  return { leerungen: l.count || 0, notizen: n.count || 0 };
+}
+
+async function statusSetzen(status) {
+  const { data, error } = await sb.from('boxes').update({ status }).eq('id', boxId).select('id');
+  if (error || !data?.length) {
+    meldung(box, 'fehler', error ? fehlertext(error) : 'Dafür fehlt dir die Berechtigung.');
+    return false;
+  }
+  return true;
+}
+
+if (!istNeu && daten.status === 'eingezogen') {
+  $('#archivHinweis').hidden = false;
+  $('#archivText').textContent = `Diese Box ist archiviert${daten.retired_at ? ` (eingezogen am ${datum(daten.retired_at)})` : ''}. `
+    + 'Sie erscheint nicht auf der Karte, in der Liste oder in den Erinnerungen. Leerungen und Notizen bleiben erhalten.';
+  $('#reaktivieren').hidden = !istAdmin;
+  $('#zurueck').href = '/boxen?archiv=1';
+  $('#zurueck').textContent = 'Archiv';
+}
+
+$('#reaktivieren').addEventListener('click', async () => {
+  const ok = await frage({
+    titel: 'Box wieder aktivieren?',
+    texte: [`„${daten.title}“ erscheint dann wieder auf der Karte, in der Liste und in den Erinnerungen.`],
+    knoepfe: [{ wert: 'ja', text: 'Ja, wieder aktivieren' }],
+  });
+  if (ok === 'ja' && await statusSetzen('aktiv')) location.replace(`/box?id=${boxId}&gespeichert=aktiv`);
+});
+
+if (!istNeu && istAdmin) {
+  const archiviert = daten.status === 'eingezogen';
+  $('#entfernen').hidden = false;
+  $('#entfernen').textContent = archiviert ? 'Endgültig löschen …' : 'Archivieren oder löschen …';
+
+  $('#entfernen').addEventListener('click', async () => {
+    const wahl = archiviert ? 'loeschen' : await frage({
+      titel: 'Box entfernen',
+      texte: [`Was soll mit „${daten.title}“ passieren?`],
+      wahl: [
+        { wert: 'archiv', titel: 'Archivieren (empfohlen)', text: 'Die Box gilt als eingezogen: weg von Karte, Liste und Erinnerungen. Leerungen und Notizen bleiben erhalten. Du kannst sie jederzeit wieder aktivieren.' },
+        { wert: 'loeschen', titel: 'Endgültig löschen', text: 'Die Box wird mit allen Leerungen und Notizen gelöscht. Das lässt sich nicht rückgängig machen.', gefahr: true },
+      ],
+    });
+
+    if (wahl === 'archiv') {
+      const ok = await frage({
+        titel: 'Box archivieren?',
+        texte: [`Bist du sicher? „${daten.title}“ wird archiviert. Du findest sie danach in der Box-Liste unter „Archiv“.`],
+        knoepfe: [{ wert: 'ja', text: 'Ja, archivieren' }],
+      });
+      if (ok === 'ja' && await statusSetzen('eingezogen')) location.replace(`/box?id=${boxId}&gespeichert=archiv`);
+    }
+
+    if (wahl === 'loeschen') {
+      const { leerungen, notizen } = await anzahlEintraege();
+      const ok = await frage({
+        titel: 'Wirklich endgültig löschen?',
+        texte: [
+          `„${daten.title}“ (${daten.code}) wird mit ${leerungen} ${leerungen === 1 ? 'Leerung' : 'Leerungen'} und ${notizen} ${notizen === 1 ? 'Notiz' : 'Notizen'} gelöscht.`,
+          'Das kann nicht rückgängig gemacht werden. Im Änderungsprotokoll bleibt vermerkt, wer die Box gelöscht hat.',
+        ],
+        knoepfe: [{ wert: 'ja', text: 'Ja, endgültig löschen', gefahr: true }],
+      });
+      if (ok !== 'ja') return;
+      const { data, error } = await sb.from('boxes').delete().eq('id', boxId).select('id');
+      if (error || !data?.length) {
+        meldung(box, 'fehler', error ? fehlertext(error) : 'Nicht gelöscht: Dafür fehlt dir die Berechtigung.');
+        return;
+      }
+      location.replace(`/boxen?geloescht=${encodeURIComponent(daten.title)}`);
+    }
+  });
 }
 
 // ---------- Leerungen und Notizen ----------

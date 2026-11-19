@@ -45,7 +45,7 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
   let leerungen = [];
   let alleZeigen = false;
 
-  const darfLeeren = darfBearbeiten && (box.status === 'aktiv' || istAdmin);
+  const darfLeeren = darfBearbeiten && box.status === 'aktiv';
   $('#leerenBereich').hidden = !darfLeeren;
   $('#leerDatum').max = heute();
   $('#leerDatum').min = box.placed_at;

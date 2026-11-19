@@ -72,7 +72,7 @@ async function anlegen() {
     'Adresse:  http://localhost:3100/login',
     `E-Mail:   ${EMAIL}`,
     `Passwort: ${passwort}`,
-    'Rolle:    Vorstand (zuständig für 5 der 10 Demo-Boxen)',
+    'Rolle:    Vorstand (zuständig für 4 der 8 Demo-Boxen)',
     '',
     'Alles wieder entfernen:  npm run demo -- loeschen',
     '',

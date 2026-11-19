@@ -1,18 +1,35 @@
-import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE } from './core.js';
+import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, datum } from './core.js';
 
 const { profil } = await anmeldungPruefen();
 rahmen(profil, 'boxen');
-$('#neu').hidden = profil.role !== 'admin';
+const archiv = new URLSearchParams(location.search).get('archiv') === '1';
+$('#neu').hidden = profil.role !== 'admin' || archiv;
 $('#inhalt').hidden = false;
 
 const box = $('#meldung');
+const geloescht = new URLSearchParams(location.search).get('geloescht');
+if (geloescht) meldung(box, 'ok', `„${geloescht}“ wurde endgültig gelöscht.`);
+
+if (archiv) {
+  document.title = 'Archiv – QutîyaXeri';
+  $('#titel').textContent = 'Archiv';
+  $('#faelligFeld').hidden = true;
+  $('#archivLink').href = '/boxen';
+  $('#archivLink').textContent = 'Zurück zu den aktiven Boxen';
+}
 const felder = ['q', 'faellig', 'person', 'typ', 'stadt', 'sort', 'probleme'];
 const REIHENFOLGE = { ueberfaellig: 0, diese_woche: 1, spaeter: 2, eingezogen: 3 };
 
 const { data, error } = await sb
   .from('boxes_overview')
-  .select('id, code, title, location_type, street, house_number, zip, city, assigned_to, assigned_name, next_due_at, due_status, today, open_problems, lat, lng')
-  .eq('status', 'aktiv');
+  .select('id, code, title, location_type, street, house_number, zip, city, assigned_to, assigned_name, next_due_at, due_status, today, open_problems, lat, lng, retired_at')
+  .eq('status', archiv ? 'eingezogen' : 'aktiv');
+
+// Anzahl im Archiv für den Link unter der Liste
+if (!archiv) {
+  const { count } = await sb.from('boxes').select('id', { count: 'exact', head: true }).eq('status', 'eingezogen');
+  $('#archivLink').textContent = count ? `Archiv ansehen (${count} ${count === 1 ? 'eingezogene Box' : 'eingezogene Boxen'})` : 'Archiv ansehen (leer)';
+}
 
 if (error) {
   meldung(box, 'fehler', fehlertext(error));
@@ -85,7 +102,7 @@ function zeile(b) {
         ),
       ),
       el('span', { class: 'boxzeile-status' },
-        el('span', { class: `faellig ${f.klasse}` }, f.lang),
+        el('span', { class: `faellig ${f.klasse}` }, archiv && b.retired_at ? `Eingezogen am ${datum(b.retired_at)}` : f.lang),
         b.open_problems
           ? el('span', { class: 'problem' }, b.open_problems === 1 ? '1 offenes Problem' : `${b.open_problems} offene Probleme`)
           : null,
@@ -103,7 +120,10 @@ function zeigen() {
   $('#liste').hidden = treffer.length === 0;
 
   const leer = $('#leer');
-  if (!alle.length) {
+  if (!alle.length && archiv) {
+    leer.hidden = false;
+    leer.textContent = 'Im Archiv ist keine Box. Archivieren kannst du eine Box ganz unten auf ihrer Seite.';
+  } else if (!alle.length) {
     leer.hidden = false;
     leer.textContent = profil.role === 'admin'
       ? 'Noch keine Boxen angelegt. Leg die erste Box über „Box anlegen“ an.'
@@ -117,7 +137,7 @@ function zeigen() {
 
   const ueber = alle.filter((b) => b.due_status === 'ueberfaellig').length;
   $('#anzahl').textContent = !alle.length ? '' : treffer.length === alle.length
-    ? `${alle.length} aktive ${alle.length === 1 ? 'Box' : 'Boxen'}${ueber ? `, davon ${ueber} überfällig` : ''}`
+    ? (archiv ? `${alle.length} ${alle.length === 1 ? 'eingezogene Box' : 'eingezogene Boxen'}` : `${alle.length} aktive ${alle.length === 1 ? 'Box' : 'Boxen'}${ueber ? `, davon ${ueber} überfällig` : ''}`)
     : `${treffer.length} von ${alle.length} Boxen`;
 
   const aktiveFilter = ['faellig', 'person', 'typ', 'stadt'].filter((f) => w[f]).length + (w.probleme ? 1 : 0);
@@ -125,6 +145,7 @@ function zeigen() {
 
   // Filter in der Adresszeile merken
   const neu = new URLSearchParams();
+  if (archiv) neu.set('archiv', '1');
   for (const f of felder) {
     const feld = $(`#${f}`);
     const v = feld.type === 'checkbox' ? (feld.checked ? '1' : '') : feld.value.trim();
@@ -139,6 +160,6 @@ $('#zuruecksetzen').addEventListener('click', () => {
   $('#filter').reset();
   zeigen();
 });
-if ([...params.keys()].some((k) => k !== 'q')) $('#mehr').open = true;
+if ([...params.keys()].some((k) => !['q', 'archiv', 'geloescht'].includes(k))) $('#mehr').open = true;
 
 zeigen();

@@ -42,7 +42,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - [ ] Phase 7b Änderungsprotokoll-Seite + PWA
 - [ ] Phase 7c Optional: QR-Code-Druckseite
 - [ ] Phase 7d Datenschutz (Seite, Einwilligung, Anonymisierung, Export)
-- [ ] Phase 7e Archiv (eingezogen statt löschen)
+- [~] Phase 7e Archiv: Archivieren/Löschen/Wieder aktivieren fertig (Box-Seite unten „Archivieren oder löschen …“, nur Admin, Auswahl + Sicherheitsabfrage; Liste `/boxen?archiv=1`; `retired_at` per Trigger). Offen: Anonymisierung nach 12 Monaten (7d).
 - [ ] Phase 7f Akquise neuer Standorte
 - [ ] Phase 7g Jahresbericht (PDF + Excel/CSV)
 - [ ] Phase 7h Dankeschön-Erinnerung
@@ -57,7 +57,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `QutiyaXeri-starten.bat` (Doppelklick) – Server unabhängig von Claude starten, öffnet den Browser; Fenster schließen = Server aus
 - `npm run create-admin -- --email x@y.de --name "Name"` – ersten Admin einmalig anlegen (braucht Secret Key in .env)
 - `npm run test:rechte` – automatischer Rechte-Test (startet Server auf Port 3199, legt Testkonten an und löscht sie wieder; Einträge im Änderungsprotokoll bleiben)
-- `npm run demo -- anlegen` / `npm run demo -- loeschen` – Test-Vorstand `test-vorstand@qutiyaxeri.test` + 10 Demo-Boxen (Code `DEMO-…`, Köln); Zugang in `TESTZUGANG.txt` (gitignored)
+- `npm run demo -- anlegen` / `npm run demo -- loeschen` – Test-Vorstand `test-vorstand@qutiyaxeri.test` + 8 Demo-Boxen (Code `DEMO-…`, Köln); Zugang in `TESTZUGANG.txt` (gitignored)
 - `npm run notify -- --dry-run` – Montags-Erinnerung nur anzeigen
 - `npm run notify -- --test-an=adresse@…` – alle Mails nur an diese Adresse (Betreff „[TEST für …]“), zählt nicht als Wochenversand
 - `npm run notify` – echter Versand (einmal pro Woche, Sperre über Tabelle `mail_runs`); `--erzwingen` sendet trotzdem
@@ -70,7 +70,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `src/routes/geocode.js` – `GET /api/geocode/plz?plz=` (Ort zur PLZ: PLZ-Mittelpunkt suchen, dann Rückwärtssuche zoom 10, sonst kommt oft nur der Ortsteil) und `GET /api/geocode/vorschlag?q=&ort=&plz=&lat=&lng=` (Vorschläge beim Tippen über Photon/komoot, weil Nominatim Autocomplete verbietet; gefiltert auf getippte Wörter und Ort, gleiche PLZ zuerst) und `GET /api/geocode/link?url=` (Google-Maps-Link oder „lat, lng“ → Name, Position, Adresse per Nominatim reverse; folgt nur Weiterleitungen zu Google-Hosts aus fester Liste, lädt keine Seiteninhalte; share.google-Links landen in der Google-Suche und liefern nur den Namen) und `GET /api/geocode?q=` (nur angemeldet): Proxy zu Nominatim mit User-Agent `qutiyaxeri/0.1` (optional Kontakt über `GEOCODE_CONTACT` in .env), max. 1 Anfrage/s, Cache, nur Deutschland; Adress-Treffer zuerst, Treffer < 60 m zusammengefasst
 - `public/` – Frontend ohne Build: Seiten `login`, `passwort`, `index`, `boxen`, `box` (`?neu` oder `?id=`), `profil`, `benutzer`, `datenschutz` (Platzhalter); `js/core.js` = gemeinsame Funktionen (`anmeldungPruefen`, `rahmen`, `api`, `fehlertext`, `faelligkeit`, `datum`, `adresse`)
 - Boxen werden direkt aus dem Browser per Supabase gelesen/geschrieben (RLS + Guard-Trigger schützen). Vorstand: Code und Zuständigkeit im Formular gesperrt und nicht mitgesendet.
-- Box-Liste: Filter stehen in der Adresszeile (`?faellig=…&person=…`), bleiben beim Zurückgehen erhalten. Eingezogene Boxen werden ausgeblendet (Archiv kommt in 7e).
+- Box-Liste: Filter stehen in der Adresszeile (`?faellig=…&person=…`), bleiben beim Zurückgehen erhalten. Eingezogene Boxen stehen im Archiv (`?archiv=1`, Link unter der Liste).
 - Übersicht (`index` + `js/start.js`), Stil „Standortsuche“: Desktop = Liste links (420px, eigene Scrollleiste, Kopf mit Suche, Standort-Knopf, Filter-Chips Alle/Überfällig/Diese Woche/In Ordnung/Mit Problem, „Nur meine“) + Karte rechts in voller Höhe (`body.seite-uebersicht`); Handy = Karte oben (46vh), Liste darunter, Auswahl-Kärtchen unten auf der Karte. Karte in normalen OSM-Farben (Graufilter auf Wunsch des Nutzers entfernt), Pins `.ue-pin` (Tropfen in Statusfarbe mit Münzschlitz, „!“ bei Problem, ausgewählt = größer + Ring), Gruppen per Leaflet.markercluster (`/vendor/markercluster`, Ring rot/bernstein wenn darin Fälliges). Liste ↔ Karte gekoppelt. „Route“ = Google-Maps-Navigation. Standort-Knopf sortiert nach Entfernung. Kartengröße per ResizeObserver (sonst lädt Leaflet nur einen Teil der Kacheln).
 - Box-Seite (`?id=`): oben Leerungen + Notizen (`js/box-aktivitaet.js`), darunter „Angaben zur Box“. Offene Probleme stehen auch im Seitenkopf.
 - Hausnummer eigenes Feld/Spalte `boxes.house_number` (Migration `hausnummer`, View neu angelegt). Anzeige über `adresse()` in core.js.
@@ -101,6 +101,8 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - View `boxes_overview` (security_invoker): `next_due_at`, `due_status` (`ueberfaellig` | `diese_woche` | `spaeter` | `eingezogen`), `open_problems`. Ändern sich Spalten von `boxes`, View neu anlegen.
 - Bei jeder neuen Tabelle: RLS an, `revoke all ... from anon`, `revoke truncate ... from authenticated`, ggf. Audit-Trigger.
 - Deaktivierte Benutzer (`profiles.active = false`) sehen nichts mehr.
+- `boxes.retired_at`: setzt Trigger `boxes_archiv_datum` beim Wechsel auf „eingezogen“, leert ihn bei „aktiv“, nicht von Hand änderbar. Endgültiges Löschen nur Admin (RLS), Leerungen/Notizen per Cascade weg, Protokoll bleibt.
+- Rückfragen: `<dialog>` in box.js (`frage()`), Wahl über das submit-Ereignis auswerten, NICHT über `close` (verspätetes close schließt sonst die nächste Frage).
 - Leerungen: höchstens eine pro Box und Tag (Unique-Index → 23505), Datum nicht in der Zukunft / nicht vor `placed_at` (Trigger `emptyings_check` → 23514), Vorstand nur bei aktiven Boxen. `emptied_by` bzw. `author_id` setzt bei Nicht-Admins immer die Datenbank.
 - Zurücknehmen: Zuständiger darf eigene Leerung/Notiz 24 h nach dem Eintragen (`created_at`) löschen, Admin immer.
 
