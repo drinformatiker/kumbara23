@@ -359,7 +359,7 @@ async function main() {
     // Seiten
     const cfg = await fetch(`${BASE}/config.js`).then((r) => r.text());
     pruefe('config.js enthält keinen Secret Key', !cfg.includes(SUPABASE_SERVICE_ROLE_KEY) && cfg.includes(SUPABASE_ANON_KEY));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/vendor/leaflet/leaflet.js']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

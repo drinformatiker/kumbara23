@@ -8,3 +8,5 @@ logs/
 .DS_Store
 Thumbs.db
 supabase/.temp/
+# Zugangsdaten des Demo-Kontos (npm run demo)
+TESTZUGANG.txt

@@ -57,6 +57,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `QutiyaXeri-starten.bat` (Doppelklick) – Server unabhängig von Claude starten, öffnet den Browser; Fenster schließen = Server aus
 - `npm run create-admin -- --email x@y.de --name "Name"` – ersten Admin einmalig anlegen (braucht Secret Key in .env)
 - `npm run test:rechte` – automatischer Rechte-Test (startet Server auf Port 3199, legt Testkonten an und löscht sie wieder; Einträge im Änderungsprotokoll bleiben)
+- `npm run demo -- anlegen` / `npm run demo -- loeschen` – Test-Vorstand `test-vorstand@qutiyaxeri.test` + 10 Demo-Boxen (Code `DEMO-…`, Köln); Zugang in `TESTZUGANG.txt` (gitignored)
 - `npm run notify -- --dry-run` – Montags-Erinnerung nur anzeigen
 - `npm run notify -- --test-an=adresse@…` – alle Mails nur an diese Adresse (Betreff „[TEST für …]“), zählt nicht als Wochenversand
 - `npm run notify` – echter Versand (einmal pro Woche, Sperre über Tabelle `mail_runs`); `--erzwingen` sendet trotzdem
@@ -70,7 +71,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `public/` – Frontend ohne Build: Seiten `login`, `passwort`, `index`, `boxen`, `box` (`?neu` oder `?id=`), `profil`, `benutzer`, `datenschutz` (Platzhalter); `js/core.js` = gemeinsame Funktionen (`anmeldungPruefen`, `rahmen`, `api`, `fehlertext`, `faelligkeit`, `datum`, `adresse`)
 - Boxen werden direkt aus dem Browser per Supabase gelesen/geschrieben (RLS + Guard-Trigger schützen). Vorstand: Code und Zuständigkeit im Formular gesperrt und nicht mitgesendet.
 - Box-Liste: Filter stehen in der Adresszeile (`?faellig=…&person=…`), bleiben beim Zurückgehen erhalten. Eingezogene Boxen werden ausgeblendet (Archiv kommt in 7e).
-- Übersicht (`index` + `js/start.js`): Handy = Zähler, nächste Leerungen, Karte, Probleme untereinander; ab 900px Karte links, Liste + Probleme rechts. Kartenpunkte `.kartenpunkt` (divIcon), Orange auf Karte/Punkten = `--bernstein` (#f2a516), weil `--orange` neben Rot kaum zu unterscheiden ist; Text bleibt `--orange` (Kontrast).
+- Übersicht (`index` + `js/start.js`), Stil „Standortsuche“: Desktop = Liste links (420px, eigene Scrollleiste, Kopf mit Suche, Standort-Knopf, Filter-Chips Alle/Überfällig/Diese Woche/In Ordnung/Mit Problem, „Nur meine“) + Karte rechts in voller Höhe (`body.seite-uebersicht`); Handy = Karte oben (46vh), Liste darunter, Auswahl-Kärtchen unten auf der Karte. Karte grau (CSS-Filter auf `.leaflet-tile-pane`), Pins `.ue-pin` (Tropfen in Statusfarbe mit Münzschlitz, „!“ bei Problem, ausgewählt = größer + Ring), Gruppen per Leaflet.markercluster (`/vendor/markercluster`, Ring rot/bernstein wenn darin Fälliges). Liste ↔ Karte gekoppelt. „Route“ = Google-Maps-Navigation. Standort-Knopf sortiert nach Entfernung. Kartengröße per ResizeObserver (sonst lädt Leaflet nur einen Teil der Kacheln).
 - Box-Seite (`?id=`): oben Leerungen + Notizen (`js/box-aktivitaet.js`), darunter „Angaben zur Box“. Offene Probleme stehen auch im Seitenkopf.
 - Hausnummer eigenes Feld/Spalte `boxes.house_number` (Migration `hausnummer`, View neu angelegt). Anzeige über `adresse()` in core.js.
 - `js/adresse-teilen.js`: `adresseTeilen()` zerlegt „Straße Nr, PLZ Ort“ (auch mehrzeilig, PLZ zuerst, mit Stadtteil, ohne PLZ); `strasseTeilen()`. Mehrzeiliges Einfügen in einzeilige Felder: Text selbst aus `clipboardData` lesen, sonst verschluckt der Browser die Zeilenumbrüche.

@@ -6,62 +6,52 @@
   <meta name="theme-color" content="#1f5c55">
   <title>Übersicht – QutîyaXeri</title>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/vendor/markercluster/MarkerCluster.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
-  <main class="inhalt" id="inhalt" hidden>
-    <div class="seitenkopf">
-      <div>
+<body class="seite-uebersicht">
+  <main class="uebersicht" id="inhalt" hidden>
+    <section class="ue-panel" aria-labelledby="gruss">
+      <div class="ue-kopf">
         <h1 id="gruss">Hallo</h1>
-        <p id="zusammenfassung"></p>
+        <p class="ue-zusammenfassung" id="zusammenfassung"></p>
+
+        <div class="ue-suche" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg>
+          <input id="suche" type="search" placeholder="Box, Adresse oder Person suchen" aria-label="Box, Adresse oder Person suchen" autocomplete="off">
+          <button class="ue-orten" id="orten" type="button" aria-label="Nächste Boxen zuerst (Standort verwenden)" title="Nächste Boxen zuerst">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </button>
+        </div>
+
+        <div class="ue-filter" id="filter" role="group" aria-label="Nach Fälligkeit filtern"></div>
+        <label class="ue-meine" id="nurMeineSchalter" hidden>
+          <input type="checkbox" id="nurMeine">
+          <span>Nur meine Boxen</span>
+        </label>
+        <p class="ue-standort" id="standortHinweis" hidden></p>
+        <div id="meldung" hidden></div>
       </div>
-    </div>
 
-    <div id="meldung" hidden></div>
-
-    <ul class="zaehler" id="zaehler" aria-label="Boxen nach Fälligkeit" hidden></ul>
-
-    <section class="tafel leer-start" id="ohneBoxen" hidden>
-      <h2>Noch keine Boxen</h2>
-      <p id="ohneBoxenText"></p>
+      <ol class="ue-liste" id="liste" aria-label="Boxen"></ol>
+      <p class="leer ue-leer" id="leer" hidden></p>
     </section>
 
-    <div class="dashboard" id="dashboard" hidden>
-      <section class="tafel dashboard-naechste" aria-labelledby="naechsteTitel">
-        <div class="tafel-kopf">
-          <h2 id="naechsteTitel">Nächste Leerungen</h2>
-          <label class="schalter klein" id="nurMeineSchalter">
-            <input type="checkbox" id="nurMeine">
-            <span>Nur meine</span>
-          </label>
-        </div>
-        <ol class="naechste" id="naechste"></ol>
-        <p class="leer" id="naechsteLeer" hidden></p>
-        <a class="textknopf" href="/boxen">Alle Boxen anzeigen</a>
-      </section>
-
-      <section class="tafel dashboard-karte" aria-labelledby="karteTitel">
-        <h2 id="karteTitel">Karte</h2>
-        <div class="karte gross" id="karte" role="region" aria-label="Karte aller aktiven Boxen. Die Liste der nächsten Leerungen enthält dieselben Angaben als Text."></div>
-        <ul class="legende" aria-label="Farben auf der Karte">
-          <li><span class="ampel rot" aria-hidden="true"></span>Überfällig</li>
-          <li><span class="ampel orange" aria-hidden="true"></span>Diese Woche fällig</li>
-          <li><span class="ampel gruen" aria-hidden="true"></span>In Ordnung</li>
-          <li><span class="ampel ring" aria-hidden="true"></span>Goldener Ring: offenes Problem</li>
-        </ul>
-        <p class="hinweis-klein" id="ohnePosition" hidden></p>
-      </section>
-
-      <section class="tafel dashboard-probleme" id="probleme" aria-labelledby="problemeTitel" hidden>
-        <h2 id="problemeTitel">Offene Probleme</h2>
-        <ul class="problemliste" id="problemliste"></ul>
-      </section>
-    </div>
+    <section class="ue-kartenbereich" id="kartenbereich" aria-label="Karte">
+      <div class="ue-karte" id="karte" role="region" aria-label="Karte aller Boxen. Dieselben Angaben stehen auch in der Liste."></div>
+      <ul class="ue-legende" aria-label="Farben der Pins">
+        <li><span class="ue-punkt rot" aria-hidden="true"></span>Überfällig</li>
+        <li><span class="ue-punkt orange" aria-hidden="true"></span>Diese Woche</li>
+        <li><span class="ue-punkt gruen" aria-hidden="true"></span>In Ordnung</li>
+      </ul>
+      <div class="ue-auswahl" id="auswahl" hidden></div>
+    </section>
   </main>
 
   <script src="/config.js"></script>
   <script src="/vendor/supabase/supabase.js"></script>
   <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/vendor/markercluster/leaflet.markercluster.js"></script>
   <script type="module" src="/js/start.js"></script>
 </body>
 </html>

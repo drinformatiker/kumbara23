@@ -55,6 +55,7 @@ app.use('/api', (req, res) => {
 
 // Bibliotheken aus node_modules (kein CDN → keine Daten an Dritte)
 app.use('/vendor/leaflet', express.static(path.join(ROOT, 'node_modules/leaflet/dist'), { maxAge: '30d' }));
+app.use('/vendor/markercluster', express.static(path.join(ROOT, 'node_modules/leaflet.markercluster/dist'), { maxAge: '30d' }));
 app.use('/vendor/supabase', express.static(path.join(ROOT, 'node_modules/@supabase/supabase-js/dist/umd')));
 app.use('/vendor/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource/atkinson-hyperlegible-next/files'), { maxAge: '30d' }));
 
