@@ -11,7 +11,7 @@ const REIHENFOLGE = { ueberfaellig: 0, diese_woche: 1, spaeter: 2, eingezogen: 3
 
 const { data, error } = await sb
   .from('boxes_overview')
-  .select('id, code, title, location_type, street, zip, city, assigned_to, assigned_name, next_due_at, due_status, today, open_problems, lat, lng')
+  .select('id, code, title, location_type, street, house_number, zip, city, assigned_to, assigned_name, next_due_at, due_status, today, open_problems, lat, lng')
   .eq('status', 'aktiv');
 
 if (error) {
@@ -51,7 +51,7 @@ function werte() {
 
 function passt(b, w) {
   if (w.q) {
-    const text = [b.code, b.title, b.street, b.zip, b.city, b.assigned_name].join(' ').toLowerCase();
+    const text = [b.code, b.title, b.street, b.house_number, b.zip, b.city, b.assigned_name].join(' ').toLowerCase();
     if (!text.includes(w.q)) return false;
   }
   if (w.faellig && b.due_status !== w.faellig) return false;

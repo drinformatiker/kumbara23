@@ -16,7 +16,7 @@ const REIHENFOLGE = { ueberfaellig: 0, diese_woche: 1, spaeter: 2 };
 
 const [boxenAntwort, problemAntwort, personenAntwort] = await Promise.all([
   sb.from('boxes_overview')
-    .select('id, code, title, street, zip, city, lat, lng, assigned_to, assigned_name, next_due_at, due_status, today, last_emptied_at, open_problems')
+    .select('id, code, title, street, house_number, zip, city, lat, lng, assigned_to, assigned_name, next_due_at, due_status, today, last_emptied_at, open_problems')
     .eq('status', 'aktiv'),
   sb.from('box_notes')
     .select('id, text, created_at, author_id, box_id, boxes!inner(title, code, assigned_to, status)')

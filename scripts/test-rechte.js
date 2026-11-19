@@ -157,8 +157,8 @@ async function main() {
     const vId = neu.json.id;
     const gestern = new Date(Date.now() - 86400000 * 95).toISOString().slice(0, 10);
     const { data: neueBoxen, error: boxErr } = await admin.c.from('boxes').insert([
-      { code: `TEST-${kennung}-1`, title: 'Testbox Vorstand', street: 'Teststr. 1', zip: '12345', city: 'Teststadt', assigned_to: vId, placed_at: gestern },
-      { code: `TEST-${kennung}-2`, title: 'Testbox fremd', street: 'Teststr. 2', zip: '12345', city: 'Teststadt', placed_at: gestern },
+      { code: `TEST-${kennung}-1`, title: 'Testbox Vorstand', street: 'Teststr.', house_number: '1', zip: '12345', city: 'Teststadt', assigned_to: vId, placed_at: gestern },
+      { code: `TEST-${kennung}-2`, title: 'Testbox fremd', street: 'Teststr.', house_number: '2', zip: '12345', city: 'Teststadt', placed_at: gestern },
     ]).select('id, code');
     pruefe('Admin legt Boxen an', !boxErr && neueBoxen?.length === 2, boxErr?.message);
     const [eigeneBox, fremdeBox] = neueBoxen || [];
@@ -170,7 +170,7 @@ async function main() {
     pruefe('Vorstand sieht alle Boxen in der Übersicht', sieht?.length === 2);
     pruefe('Fälligkeit: vor 95 Tagen aufgestellt = überfällig', sieht?.find((b) => b.id === eigeneBox.id)?.due_status === 'ueberfaellig');
 
-    const { data: eigenOk, error: eigenBoxErr } = await vorstandAktiv.c.from('boxes').update({ notes: 'Schlüssel beim Nachbarn', lat: 52.5, lng: 13.4 }).eq('id', eigeneBox.id).select('id');
+    const { data: eigenOk, error: eigenBoxErr } = await vorstandAktiv.c.from('boxes').update({ notes: 'Schlüssel beim Nachbarn', house_number: '1a', lat: 52.5, lng: 13.4 }).eq('id', eigeneBox.id).select('id');
     pruefe('Vorstand bearbeitet eigene Box', !eigenBoxErr && eigenOk?.length === 1, eigenBoxErr?.message);
 
     const { error: codeErr } = await vorstandAktiv.c.from('boxes').update({ code: 'GEHACKT' }).eq('id', eigeneBox.id);
@@ -196,12 +196,17 @@ async function main() {
     const plzOhne = await call('/api/geocode/plz?plz=35576');
     pruefe('PLZ-Suche nur angemeldet', plzOhne.status === 401, `Status ${plzOhne.status}`);
     const plz = await call('/api/geocode/plz?plz=35576', { token: vorstandAktiv.token });
-    pruefe('PLZ 35576 ergibt Wetzlar (Stadt, nicht Ortsteil)', plz.status === 200 && plz.json.ort === 'Wetzlar', `Status ${plz.status} ${plz.json.ort || plz.json.fehler || ''}`);
+    if (plz.json.quelle === 'photon') {
+      pruefe('PLZ 35576 ergibt einen Ort (Ausweichsuche, Nominatim war zu langsam)', plz.status === 200 && !!plz.json.ort, plz.json.ort);
+      console.log('HINWEIS Nominatim war zu langsam, PLZ-Test lief über die Ausweichsuche (Photon).');
+    } else {
+      pruefe('PLZ 35576 ergibt Wetzlar (Stadt, nicht Ortsteil)', plz.status === 200 && plz.json.ort === 'Wetzlar', `Status ${plz.status} ${plz.json.ort || plz.json.fehler || ''}`);
+    }
     const vorOhne = await call('/api/geocode/vorschlag?q=Hohe%20Stra%C3%9Fe');
     pruefe('Adressvorschläge nur angemeldet', vorOhne.status === 401, `Status ${vorOhne.status}`);
     const vor = await call('/api/geocode/vorschlag?q=Hohe%20Stra%C3%9Fe%2012&ort=K%C3%B6ln&plz=50667&lat=50.94&lng=6.95', { token: vorstandAktiv.token });
     const v1 = vor.json.vorschlaege?.[0];
-    pruefe('Vorschlag „Hohe Straße 12“ in 50667 Köln', vor.status === 200 && v1?.strasse === 'Hohe Straße 12' && v1?.plz === '50667' && v1?.hausnummer, v1 ? JSON.stringify(v1) : `Status ${vor.status}`);
+    pruefe('Vorschlag „Hohe Straße 12“ in 50667 Köln', vor.status === 200 && v1?.strasse === 'Hohe Straße' && v1?.nr === '12' && v1?.plz === '50667', v1 ? JSON.stringify(v1) : `Status ${vor.status}`);
     const lk = (u) => call(`/api/geocode/link?url=${encodeURIComponent(u)}`, { token: vorstandAktiv.token });
     const linkOhne = await call('/api/geocode/link?url=https%3A%2F%2Fshare.google%2Fx');
     pruefe('Maps-Link nur angemeldet', linkOhne.status === 401, `Status ${linkOhne.status}`);
@@ -209,8 +214,10 @@ async function main() {
     pruefe('Maps-Link: fremde Adresse wird abgelehnt', linkFremd.status === 400, `Status ${linkFremd.status}`);
     const dom = await lk('https://www.google.com/maps/place/K%C3%B6lner+Dom/@50.9413,6.9583,17z/data=!3d50.9412784!4d6.9582814');
     pruefe('Maps-Link Kölner Dom: Name, Position, Köln 50667',
-      dom.status === 200 && dom.json.name === 'Kölner Dom' && Math.abs(dom.json.lat - 50.9413) < 0.001 && dom.json.ort === 'Köln' && dom.json.plz === '50667',
+      dom.status === 200 && dom.json.name === 'Kölner Dom' && Math.abs(dom.json.lat - 50.9413) < 0.001 && dom.json.ort === 'Köln' && dom.json.plz === '50667' && dom.json.strasse === 'Domkloster' && dom.json.nr === '4',
       JSON.stringify(dom.json));
+    const nurKennung = await lk('https://www.google.com/maps/place//data=!4m2!3m1!1s0x47963323cefea021:0x371a33a0c3890d6f?sa=X&ictx=111');
+    pruefe('Maps-Link nur mit Google-Kennung: verständliche Meldung', nurKennung.status === 422 && /Adresse als Text/.test(nurKennung.json.fehler || ''), `Status ${nurKennung.status}`);
     const koord = await lk('50.9344, 6.9564');
     pruefe('Eingefügte Koordinaten ergeben Adresse', koord.status === 200 && koord.json.ort === 'Köln' && !!koord.json.strasse, JSON.stringify(koord.json));
     const share = await lk('https://share.google/3hig0EH6xV0MZMdmo');
@@ -297,10 +304,24 @@ async function main() {
     if (su?.user?.id) angelegt.push(su.user.id);
     pruefe('Registrierung über die Supabase-API ist gesperrt', !!suErr && !su?.user, suErr?.message || 'Registrierung ging durch!');
 
+    // Adresse zerlegen (Modul aus dem Browser)
+    const modulText = require('fs').readFileSync(path.join(__dirname, '../public/js/adresse-teilen.js'), 'utf8');
+    const { adresseTeilen } = await import(`data:text/javascript,${encodeURIComponent(modulText)}`);
+    const faelle = [
+      ['Max-Muster-Straße 29 A, 50667 Köln', 'Max-Muster-Straße|29 A|50667|Köln'],
+      ['Hohe Straße 12, 50667 Köln', 'Hohe Straße|12|50667|Köln'],
+      ['50667 Köln, Hohe Straße 12a', 'Hohe Straße|12a|50667|Köln'],
+      ['Venloer Str. 300\n50823 Köln\nDeutschland', 'Venloer Str.|300|50823|Köln'],
+      ['Am Hof 3-5, D-50667 Köln', 'Am Hof|3-5|50667|Köln'],
+      ['Hohe Straße 12, Altstadt-Süd, 50667 Köln', 'Hohe Straße|12|50667|Köln'],
+    ];
+    const falsch = faelle.filter(([t, soll]) => { const r = adresseTeilen(t); return !r || [r.strasse, r.nr, r.plz, r.ort].join('|') !== soll; });
+    pruefe('Komplette Adresse wird in Straße, Nr., PLZ, Ort zerlegt', !falsch.length, falsch.map((f) => f[0]).join('; '));
+
     // Seiten
     const cfg = await fetch(`${BASE}/config.js`).then((r) => r.text());
     pruefe('config.js enthält keinen Secret Key', !cfg.includes(SUPABASE_SERVICE_ROLE_KEY) && cfg.includes(SUPABASE_ANON_KEY));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/js/box-aktivitaet.js', '/vendor/leaflet/leaflet.js']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

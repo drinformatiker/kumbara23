@@ -109,7 +109,8 @@ export function faelligkeit(box) {
 }
 
 export function adresse(box) {
-  return [box.street, [box.zip, box.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const strasse = [box.street, box.house_number].filter(Boolean).join(' ');
+  return [strasse, [box.zip, box.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 }
 
 // ---------- Anmeldung ----------

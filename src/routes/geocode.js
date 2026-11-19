@@ -81,11 +81,30 @@ router.get('/plz', async (req, res, next) => {
     res.json(ergebnis);
   } catch (err) {
     if (err.name === 'TimeoutError' || err.status === 502) {
+      // Ausweichen auf Photon (liefert manchmal nur den Ortsteil) – nicht cachen, damit später Nominatim gefragt wird
+      try {
+        const ersatz = await plzUeberPhoton(String(req.query.plz || '').trim());
+        if (ersatz) return res.json(ersatz);
+      } catch { /* dann Fehlermeldung */ }
       return res.status(502).json({ fehler: 'Die PLZ-Suche antwortet gerade nicht. Bitte den Ort selbst eintragen.' });
     }
     next(err);
   }
 });
+
+async function plzUeberPhoton(plz) {
+  const url = new URL(PHOTON);
+  url.search = new URLSearchParams({ q: plz, lang: 'de', limit: '5', osm_tag: 'place' });
+  const antwort = await photonGedrosselt(() =>
+    fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(5000) })
+  );
+  if (!antwort.ok) return null;
+  const daten = await antwort.json();
+  const f = (daten?.features || []).find((x) => x.properties?.countrycode === 'DE' && x.properties?.name === plz);
+  if (!f) return null;
+  const [lng, lat] = f.geometry.coordinates;
+  return { ort: f.properties.city || f.properties.town || f.properties.village || null, lat, lng, quelle: 'photon' };
+}
 
 // Vorschläge beim Tippen: GET /api/geocode/vorschlag?q=Hohe Str&ort=Köln&plz=50667&lat=..&lng=..
 // Nominatim verbietet Suche-beim-Tippen → dafür Photon (komoot, ebenfalls OpenStreetMap-Daten).
@@ -145,20 +164,21 @@ router.get('/vorschlag', async (req, res, next) => {
       const stadt = p.city || p.town || p.village || p.county || '';
       if (ort && stadt && stadt.toLowerCase() !== ort.toLowerCase()) continue;
       let strasse;
-      if (p.type === 'house' && p.street && p.housenumber) strasse = `${p.street} ${p.housenumber}`;
+      let nr = '';
+      if (p.type === 'house' && p.street && p.housenumber) { strasse = p.street; nr = p.housenumber; }
       else if (p.type === 'street' && p.name) strasse = p.name;
       else continue;
-      if (!woerter.every((w) => norm(strasse).includes(w))) continue;
+      if (!woerter.every((w) => norm(`${strasse} ${nr}`).includes(w))) continue;
       const v = {
         strasse,
-        hausnummer: Boolean(p.housenumber),
+        nr,
         plz: p.postcode || '',
         ort: stadt,
         teil: p.district || p.locality || '',
         lat: la,
         lng: lon,
       };
-      if (!liste.some((x) => x.strasse === v.strasse && x.plz === v.plz)) liste.push(v);
+      if (!liste.some((x) => x.strasse === v.strasse && x.nr === v.nr && x.plz === v.plz)) liste.push(v);
     }
     // Gleiche PLZ zuerst
     if (plz) liste.sort((a, b) => Number(b.plz === plz) - Number(a.plz === plz));
@@ -268,18 +288,19 @@ router.get('/link', async (req, res, next) => {
       ergebnis.cacheKey = url.href;
     }
 
-    const antwort = { name: ergebnis.name, lat: ergebnis.lat, lng: ergebnis.lng, strasse: null, plz: null, ort: null, art: ergebnis.name ? 'laden' : null };
+    const antwort = { name: ergebnis.name, lat: ergebnis.lat, lng: ergebnis.lng, strasse: null, nr: null, plz: null, ort: null, art: ergebnis.name ? 'laden' : null };
     if (antwort.lat !== null) {
       const rueck = await nominatim(REVERSE, { lat: antwort.lat, lon: antwort.lng, zoom: '18', addressdetails: '1' });
       const a = rueck?.address || {};
       const strasse = a.road || a.pedestrian || a.footway || a.square || a.place || null;
-      antwort.strasse = strasse ? [strasse, a.house_number].filter(Boolean).join(' ') : null;
+      antwort.strasse = strasse;
+      antwort.nr = a.house_number || null;
       antwort.plz = a.postcode || null;
       antwort.ort = ORT_FELDER.map((f) => a[f]).find(Boolean) || null;
     }
 
     if (!antwort.name && antwort.lat === null) {
-      return res.status(422).json({ fehler: 'Aus diesem Link ließ sich weder ein Name noch eine Position lesen.' });
+      return res.status(422).json({ fehler: 'Dieser Link enthält nur eine Google-interne Kennung, keine Adresse. Kopiere stattdessen die Adresse als Text (z. B. „Max-Muster-Straße 29 A, 50667 Köln“) und füge sie hier ein.' });
     }
 
     if (ergebnis.cacheKey) {
@@ -295,6 +316,54 @@ router.get('/link', async (req, res, next) => {
   }
 });
 
+// Ausweichsuche über Photon, wenn Nominatim zu langsam ist oder ausfällt
+async function photonAdresse(q) {
+  const url = new URL(PHOTON);
+  url.search = new URLSearchParams({ q, lang: 'de', limit: '5' });
+  const antwort = await photonGedrosselt(() =>
+    fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(5000) })
+  );
+  if (!antwort.ok) throw Object.assign(new Error(`Photon ${antwort.status}`), { status: 502 });
+  const daten = await antwort.json();
+  return (daten?.features || [])
+    .filter((f) => f.properties?.countrycode === 'DE')
+    .map((f) => {
+      const p = f.properties;
+      const [lng, lat] = f.geometry?.coordinates || [];
+      const strasse = p.type === 'house' ? [p.street, p.housenumber].filter(Boolean).join(' ') : p.name;
+      return {
+        label: [p.name !== strasse ? p.name : null, strasse, [p.postcode, p.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+        lat,
+        lng,
+        adresse: p.type === 'house' || p.type === 'street',
+      };
+    })
+    .filter((t) => Number.isFinite(t.lat) && Number.isFinite(t.lng));
+}
+
+async function nominatimAdresse(q) {
+  const url = new URL(NOMINATIM);
+  url.search = new URLSearchParams({
+    q,
+    format: 'jsonv2',
+    addressdetails: '0',
+    limit: '5',
+    countrycodes: 'de',
+    'accept-language': 'de',
+  });
+  const antwort = await gedrosselt(() =>
+    fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(6000) })
+  );
+  if (!antwort.ok) throw Object.assign(new Error(`Nominatim ${antwort.status}`), { status: 502 });
+  const daten = await antwort.json();
+  return (Array.isArray(daten) ? daten : []).map((d) => ({
+    label: String(d.display_name || '').replace(/, Deutschland$/, ''),
+    lat: Number(d.lat),
+    lng: Number(d.lon),
+    adresse: ADRESS_KATEGORIEN.has(d.category),
+  })).filter((t) => Number.isFinite(t.lat) && Number.isFinite(t.lng));
+}
+
 router.get('/', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim().slice(0, 200);
@@ -303,29 +372,13 @@ router.get('/', async (req, res, next) => {
     const schluessel = q.toLowerCase();
     if (cache.has(schluessel)) return res.json({ treffer: cache.get(schluessel) });
 
-    const url = new URL(NOMINATIM);
-    url.search = new URLSearchParams({
-      q,
-      format: 'jsonv2',
-      addressdetails: '0',
-      limit: '5',
-      countrycodes: 'de',
-      'accept-language': 'de',
-    });
-
-    const antwort = await gedrosselt(() =>
-      fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(8000) })
-    );
-    if (!antwort.ok) {
-      return res.status(502).json({ fehler: 'Die Adresssuche antwortet gerade nicht. Setz den Pin selbst auf der Karte.' });
+    let roh;
+    try {
+      roh = await nominatimAdresse(q);
+    } catch (err) {
+      if (err.name !== 'TimeoutError' && err.status !== 502) throw err;
+      roh = await photonAdresse(q); // Ausweichen statt Fehlermeldung
     }
-    const daten = await antwort.json();
-    const roh = (Array.isArray(daten) ? daten : []).map((d) => ({
-      label: String(d.display_name || '').replace(/, Deutschland$/, ''),
-      lat: Number(d.lat),
-      lng: Number(d.lon),
-      adresse: ADRESS_KATEGORIEN.has(d.category),
-    })).filter((t) => Number.isFinite(t.lat) && Number.isFinite(t.lng));
 
     // Echte Adressen zuerst, dann Geschäfte o. ä. an derselben Stelle
     roh.sort((a, b) => Number(b.adresse) - Number(a.adresse));
@@ -339,8 +392,8 @@ router.get('/', async (req, res, next) => {
     cache.set(schluessel, treffer);
     res.json({ treffer });
   } catch (err) {
-    if (err.name === 'TimeoutError') {
-      return res.status(504).json({ fehler: 'Die Adresssuche hat zu lange gebraucht. Setz den Pin selbst auf der Karte.' });
+    if (err.name === 'TimeoutError' || err.status === 502) {
+      return res.status(504).json({ fehler: 'Die Adresssuche antwortet gerade nicht. Setz den Pin selbst auf der Karte.' });
     }
     next(err);
   }

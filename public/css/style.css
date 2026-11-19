@@ -381,8 +381,7 @@ legend { font-size: 1.15rem; font-weight: 700; padding: 0 6px; margin-left: -6px
 
 .raster-adresse { display: grid; gap: 0 16px; }
 .raster-adresse { grid-template-columns: 7.5em 1fr; }
-.raster-adresse .feld-strasse { grid-column: 1 / -1; }
-@media (min-width: 640px) { .raster-adresse { grid-template-columns: 8em 1fr 2fr; } .raster-adresse .feld-strasse { grid-column: auto; } }
+.raster-strasse { display: grid; gap: 0 16px; grid-template-columns: 1fr 5.5em; }
 .plz-hinweis { margin: -4px 0 12px; }
 
 .karte {

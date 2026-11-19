@@ -1,5 +1,6 @@
 import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, faelligkeit, adresse } from './core.js';
 import { aktivitaetStarten } from './box-aktivitaet.js';
+import { adresseTeilen, strasseTeilen } from './adresse-teilen.js';
 
 const params = new URLSearchParams(location.search);
 const istNeu = params.has('neu');
@@ -15,7 +16,7 @@ $('#inhalt').hidden = false;
 
 const box = $('#meldung');
 const form = $('#formular');
-const FELDER = ['title', 'code', 'location_type', 'host_phone', 'street', 'zip', 'city', 'placed_at', 'interval_months', 'assigned_to', 'notes'];
+const FELDER = ['title', 'code', 'location_type', 'host_phone', 'street', 'house_number', 'zip', 'city', 'placed_at', 'interval_months', 'assigned_to', 'notes'];
 const PFLICHT = ['title', 'code', 'zip', 'city', 'street', 'placed_at'];
 
 // Zurück zur Liste mit den vorherigen Filtern
@@ -179,7 +180,7 @@ if (darfBearbeiten) {
   });
 }
 
-for (const name of ['street', 'zip', 'city']) {
+for (const name of ['street', 'house_number', 'zip', 'city']) {
   $(`#${name}`).addEventListener('input', () => {
     adresseGeaendert = true;
     if (position) hinweis('Adresse geändert. Die Karte sucht neu, sobald du das Feld verlässt (spätestens beim Speichern).');
@@ -187,7 +188,8 @@ for (const name of ['street', 'zip', 'city']) {
 }
 
 function suchtext() {
-  return `${$('#street').value.trim()}, ${$('#zip').value.trim()} ${$('#city').value.trim()}`;
+  const strasseNr = [$('#street').value.trim(), $('#house_number').value.trim()].filter(Boolean).join(' ');
+  return `${strasseNr}, ${$('#zip').value.trim()} ${$('#city').value.trim()}`;
 }
 
 async function geocode() {
@@ -307,11 +309,42 @@ function linkMeldung(text, art = '') {
   linkHinweis.className = art ? `link-meldung ${art}` : '';
 }
 
+function adressfelderSetzen({ strasse, nr, plz, ort }) {
+  if (plz) { $('#zip').value = plz; letztePlz = plz; }
+  if (ort) $('#city').value = ort;
+  if (strasse) $('#street').value = strasse;
+  $('#house_number').value = nr || '';
+  for (const id of ['zip', 'city', 'street']) $(`#${id}`).removeAttribute('aria-invalid');
+  $('#trefferWahl').hidden = true;
+  plzMeldung('');
+}
+
+const IST_LINK = /^(https?:\/\/|www\.|share\.google|maps\.app\.goo\.gl|goo\.gl)/i;
+const IST_KOORD = /^\s*-?\d{1,2}\.\d+\s*[,;]\s*-?\d{1,3}\.\d+\s*$/;
+
 async function linkUebernehmen() {
-  const wert = linkFeld.value.trim();
-  if (!wert) { linkMeldung('Bitte zuerst einen Link einfügen.', 'warnung'); return; }
+  let wert = linkFeld.value.trim();
+  if (!wert) { linkMeldung('Bitte zuerst eine Adresse oder einen Link einfügen.', 'warnung'); return; }
   if (wert === letzterLink) return;
   letzterLink = wert;
+
+  // Keine URL und keine Koordinaten → als Adresse zerlegen
+  if (!IST_LINK.test(wert) && !IST_KOORD.test(wert)) {
+    const teile = adresseTeilen(wert);
+    if (!teile) {
+      letzterLink = '';
+      linkMeldung('Darin wurde keine Adresse erkannt. Beispiel: „Max-Muster-Straße 29 A, 50667 Köln“.', 'warnung');
+      return;
+    }
+    adressfelderSetzen(teile);
+    adresseGeaendert = true;
+    const fehlt = [!teile.plz && 'PLZ', !teile.ort && 'Ort', !teile.nr && 'Hausnummer'].filter(Boolean);
+    linkMeldung(fehlt.length ? `Übernommen. Bitte noch ergänzen: ${fehlt.join(', ')}.` : 'Adresse übernommen und aufgeteilt. Bitte kurz prüfen.', fehlt.length ? 'warnung' : 'ok');
+    if (teile.strasse && teile.ort) await adresseSuchen({ still: true });
+    return;
+  }
+
+  if (/^(www\.|share\.google|maps\.app|goo\.gl)/i.test(wert)) wert = `https://${wert}`;
   await beschaeftigt($('#linkUebernehmen'), 'Lese Link …', async () => {
     try {
       const d = await api(`/api/geocode/link?url=${encodeURIComponent(wert)}`);
@@ -324,18 +357,14 @@ async function linkUebernehmen() {
       if (d.art && istNeu) $('#location_type').value = d.art;
 
       if (d.lat !== null) {
-        if (d.plz) { $('#zip').value = d.plz; letztePlz = d.plz; }
-        if (d.ort) $('#city').value = d.ort;
-        if (d.strasse) $('#street').value = d.strasse;
-        for (const id of ['zip', 'city', 'street']) $(`#${id}`).removeAttribute('aria-invalid');
+        adressfelderSetzen(d);
         setzePin(d.lat, d.lng, 18);
         adresseGeaendert = false;
-        $('#trefferWahl').hidden = true;
-        plzMeldung('');
         uebernommen.push(d.strasse ? 'Adresse' : 'Ort', 'Position');
-        hinweis('Position aus dem Link übernommen. Pin verschieben, falls sie nicht genau stimmt.');
+        hinweis('Position übernommen. Pin verschieben, falls sie nicht genau stimmt.');
         linkMeldung(`Übernommen: ${uebernommen.join(', ')}. Bitte kurz prüfen.`, 'ok');
         if (!d.strasse) $('#street').focus();
+        else if (!d.nr) $('#house_number').focus();
       } else {
         linkMeldung(`${d.name ? `Name „${d.name}“ übernommen. ` : ''}Dieser Link enthält keine Adresse. Bitte PLZ und Straße eintragen. Tipp: Links aus der Google-Maps-App („Teilen“ → „Link kopieren“) enthalten meist die genaue Position.`, 'warnung');
         $('#zip').focus();
@@ -348,7 +377,15 @@ async function linkUebernehmen() {
 }
 
 if (darfBearbeiten) {
-  linkFeld.addEventListener('paste', () => setTimeout(linkUebernehmen, 0));
+  linkFeld.addEventListener('paste', (e) => {
+    // Einzeilige Felder verschlucken Zeilenumbrüche („Str. 300⏎50823“ → „Str. 30050823“) → selbst einfügen
+    const text = e.clipboardData?.getData('text');
+    if (text && /\n/.test(text)) {
+      e.preventDefault();
+      linkFeld.value = text.replace(/\s*\r?\n\s*/g, ', ').replace(/^,\s*|,\s*$/g, '').trim();
+    }
+    setTimeout(linkUebernehmen, 0);
+  });
   linkFeld.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); linkUebernehmen(); }
   });
@@ -399,7 +436,7 @@ function listeZeigen(eintraege) {
       'aria-selected': 'false',
       onmousedown: (e) => { e.preventDefault(); waehle(v); },
     },
-    el('span', { class: 'vorschlag-haupt' }, v.hausnummer ? v.strasse : `${v.strasse} …`),
+    el('span', { class: 'vorschlag-haupt' }, v.nr ? `${v.strasse} ${v.nr}` : v.strasse),
     el('span', { class: 'vorschlag-info' }, [`${v.plz} ${v.ort}`.trim(), v.teil].filter(Boolean).join(', ')),
     )));
   }
@@ -409,28 +446,18 @@ function listeZeigen(eintraege) {
 
 function waehle(v) {
   listeSchliessen();
-  if (v.plz) {
-    $('#zip').value = v.plz;
-    letztePlz = v.plz;
-  }
-  if (v.ort) $('#city').value = v.ort;
-  for (const id of ['zip', 'city', 'street']) $(`#${id}`).removeAttribute('aria-invalid');
-  $('#trefferWahl').hidden = true;
-  plzMeldung('');
+  adressfelderSetzen({ strasse: v.strasse, nr: v.nr, plz: v.plz, ort: v.ort });
 
-  if (v.hausnummer) {
-    strasse.value = v.strasse;
+  if (v.nr) {
     setzePin(v.lat, v.lng, 18);
     adresseGeaendert = false;
     hinweis('Adresse übernommen. Pin verschieben, falls die Position nicht genau stimmt.');
   } else {
-    // Nur Straße gewählt → Hausnummer ergänzen, dann sucht die Karte beim Verlassen des Felds
-    strasse.value = `${v.strasse} `;
+    // Nur Straße gewählt → Hausnummer eintragen, dann sucht die Karte beim Verlassen des Felds
     adresseGeaendert = true;
     if (!pin) karte.setView([v.lat, v.lng], 17);
-    hinweis('Jetzt noch die Hausnummer ergänzen.');
-    strasse.focus();
-    strasse.setSelectionRange(strasse.value.length, strasse.value.length);
+    hinweis('Jetzt noch die Hausnummer eintragen.');
+    $('#house_number').focus();
   }
 }
 
@@ -465,10 +492,30 @@ if (darfBearbeiten) {
     else if (e.key === 'Escape') { e.preventDefault(); listeSchliessen(); }
   });
   strasse.addEventListener('blur', () => setTimeout(listeSchliessen, 150));
+
+  // Komplette Adresse ins Straßenfeld eingefügt → aufteilen
+  strasse.addEventListener('paste', (e) => {
+    const text = e.clipboardData?.getData('text') || '';
+    const teile = /\d{5}|,|\n/.test(text) ? adresseTeilen(text) : null;
+    if (!teile || (!teile.plz && !teile.ort)) return;
+    e.preventDefault();
+    clearTimeout(vorschlagTimer);
+    listeSchliessen();
+    adressfelderSetzen(teile);
+    adresseGeaendert = true;
+    if (teile.ort) adresseSuchen({ still: true });
+  });
+
+  // „Hohe Straße 12“ ins Straßenfeld getippt → Hausnummer ins eigene Feld
+  strasse.addEventListener('change', () => {
+    if ($('#house_number').value.trim()) return;
+    const { strasse: name, nr } = strasseTeilen(strasse.value);
+    if (nr) { strasse.value = name; $('#house_number').value = nr; }
+  });
 }
 
 // Straße oder Ort fertig eingegeben (Feld verlassen) → automatisch suchen
-for (const name of ['street', 'city']) {
+for (const name of ['street', 'house_number', 'city']) {
   $(`#${name}`).addEventListener('change', () => {
     if (adresseGeaendert && /^\d{5}$/.test($('#zip').value.trim())) adresseSuchen({ still: true });
   });

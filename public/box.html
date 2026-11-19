@@ -102,12 +102,12 @@
       <fieldset class="tafel" id="fsAdresse">
         <legend>Adresse und Karte</legend>
         <div class="feld" id="linkBereich">
-          <label for="mapsLink">Google-Maps-Link einfügen <small>(freiwillig)</small></label>
+          <label for="mapsLink">Komplette Adresse oder Google-Maps-Link einfügen <small>(freiwillig)</small></label>
           <div class="link-zeile">
-            <input id="mapsLink" type="url" inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/…">
+            <input id="mapsLink" type="text" autocomplete="off" placeholder="z. B. Max-Muster-Straße 29 A, 50667 Köln">
             <button class="knopf zweit" type="button" id="linkUebernehmen">Übernehmen</button>
           </div>
-          <small id="linkHinweis">In Google Maps auf den Ort tippen, „Teilen“ → „Link kopieren“ und hier einfügen. Name, Adresse und Position werden dann übernommen.</small>
+          <small id="linkHinweis">Die Adresse wird automatisch auf PLZ, Ort, Straße und Hausnummer verteilt. Bei einem Link aus Google Maps („Teilen“ → „Link kopieren“) kommen Name und Position dazu.</small>
         </div>
         <div class="raster-adresse">
           <div class="feld">
@@ -119,13 +119,19 @@
             <input id="city" type="text" maxlength="80" autocomplete="off" list="orte" required>
             <datalist id="orte"></datalist>
           </div>
-          <div class="feld feld-strasse">
-            <label for="street">Straße und Hausnummer</label>
+        </div>
+        <div class="raster-strasse">
+          <div class="feld">
+            <label for="street">Straße</label>
             <div class="vorschlag-feld">
               <input id="street" type="text" maxlength="120" autocomplete="off" required
                 role="combobox" aria-autocomplete="list" aria-controls="vorschlaege" aria-expanded="false">
-              <ul class="vorschlaege" id="vorschlaege" role="listbox" aria-label="Adressvorschläge" hidden></ul>
+              <ul class="vorschlaege" id="vorschlaege" role="listbox" aria-label="Straßenvorschläge" hidden></ul>
             </div>
+          </div>
+          <div class="feld">
+            <label for="house_number">Nr.</label>
+            <input id="house_number" type="text" maxlength="20" autocomplete="off">
           </div>
         </div>
         <p class="kartenhinweis plz-hinweis" id="plzHinweis" aria-live="polite" hidden></p>
