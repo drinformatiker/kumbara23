@@ -202,6 +202,23 @@ async function main() {
     const vor = await call('/api/geocode/vorschlag?q=Hohe%20Stra%C3%9Fe%2012&ort=K%C3%B6ln&plz=50667&lat=50.94&lng=6.95', { token: vorstandAktiv.token });
     const v1 = vor.json.vorschlaege?.[0];
     pruefe('Vorschlag „Hohe Straße 12“ in 50667 Köln', vor.status === 200 && v1?.strasse === 'Hohe Straße 12' && v1?.plz === '50667' && v1?.hausnummer, v1 ? JSON.stringify(v1) : `Status ${vor.status}`);
+    const lk = (u) => call(`/api/geocode/link?url=${encodeURIComponent(u)}`, { token: vorstandAktiv.token });
+    const linkOhne = await call('/api/geocode/link?url=https%3A%2F%2Fshare.google%2Fx');
+    pruefe('Maps-Link nur angemeldet', linkOhne.status === 401, `Status ${linkOhne.status}`);
+    const linkFremd = await lk('https://example.com/maps/place/X/@50.9,6.9,17z');
+    pruefe('Maps-Link: fremde Adresse wird abgelehnt', linkFremd.status === 400, `Status ${linkFremd.status}`);
+    const dom = await lk('https://www.google.com/maps/place/K%C3%B6lner+Dom/@50.9413,6.9583,17z/data=!3d50.9412784!4d6.9582814');
+    pruefe('Maps-Link Kölner Dom: Name, Position, Köln 50667',
+      dom.status === 200 && dom.json.name === 'Kölner Dom' && Math.abs(dom.json.lat - 50.9413) < 0.001 && dom.json.ort === 'Köln' && dom.json.plz === '50667',
+      JSON.stringify(dom.json));
+    const koord = await lk('50.9344, 6.9564');
+    pruefe('Eingefügte Koordinaten ergeben Adresse', koord.status === 200 && koord.json.ort === 'Köln' && !!koord.json.strasse, JSON.stringify(koord.json));
+    const share = await lk('https://share.google/3hig0EH6xV0MZMdmo');
+    if (share.status === 200 && share.json.name === 'ŞOK Supermarkt' && share.json.lat === null) {
+      pruefe('share.google-Link: nur Name (ŞOK Supermarkt)', true);
+    } else {
+      console.log(`HINWEIS share.google-Link liefert anderes Ergebnis (Google ändert das evtl.): ${share.status} ${JSON.stringify(share.json)}`);
+    }
     const plzFalsch = await call('/api/geocode/plz?plz=123', { token: vorstandAktiv.token });
     pruefe('Ungültige PLZ wird abgelehnt', plzFalsch.status === 400, `Status ${plzFalsch.status}`);
 

@@ -110,7 +110,7 @@ a:hover { color: var(--petrol-dunkel); }
 .feld label small { font-weight: 400; }
 
 input[type="text"], input[type="email"], input[type="password"], input[type="tel"],
-input[type="search"], input[type="date"], select, textarea {
+input[type="search"], input[type="date"], input[type="url"], select, textarea {
   width: 100%;
   min-height: 48px;
   padding: 10px 12px;
@@ -561,3 +561,10 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 .ampel.ring { background: #fff; border: 3px solid var(--messing); width: 14px; height: 14px; }
 .naechste-zeile:last-child { border-bottom: 0; }
 .schalter.klein span { white-space: nowrap; }
+
+/* Google-Maps-Link übernehmen */
+#linkBereich { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--linie); }
+.link-zeile { display: grid; gap: 8px; }
+@media (min-width: 640px) { .link-zeile { grid-template-columns: 1fr auto; } }
+.link-meldung.ok { color: var(--gruen); font-weight: 700; }
+.link-meldung.warnung { color: var(--orange); font-weight: 700; }

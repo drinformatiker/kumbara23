@@ -101,6 +101,14 @@
 
       <fieldset class="tafel" id="fsAdresse">
         <legend>Adresse und Karte</legend>
+        <div class="feld" id="linkBereich">
+          <label for="mapsLink">Google-Maps-Link einfügen <small>(freiwillig)</small></label>
+          <div class="link-zeile">
+            <input id="mapsLink" type="url" inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/…">
+            <button class="knopf zweit" type="button" id="linkUebernehmen">Übernehmen</button>
+          </div>
+          <small id="linkHinweis">In Google Maps auf den Ort tippen, „Teilen“ → „Link kopieren“ und hier einfügen. Name, Adresse und Position werden dann übernommen.</small>
+        </div>
         <div class="raster-adresse">
           <div class="feld">
             <label for="zip">PLZ</label>

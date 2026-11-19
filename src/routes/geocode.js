@@ -173,6 +173,128 @@ router.get('/vorschlag', async (req, res, next) => {
   }
 });
 
+// Google-Maps-Link auswerten: GET /api/geocode/link?url=...
+// Nur Weiterleitungen werden verfolgt (kein Seiteninhalt), nur zu Google-Adressen (Schutz vor Missbrauch).
+const ERLAUBTE_HOSTS = new Set([
+  'share.google', 'maps.app.goo.gl', 'goo.gl',
+  'google.com', 'www.google.com', 'google.de', 'www.google.de', 'maps.google.com', 'maps.google.de',
+]);
+const KOORD = /^\s*(-?\d{1,2}\.\d+)\s*[,;]\s*(-?\d{1,3}\.\d+)\s*$/;
+const linkCache = new Map();
+
+function inDeutschland(lat, lng) {
+  return lat >= 47 && lat <= 55.5 && lng >= 5.5 && lng <= 15.5;
+}
+
+function erlaubt(url) {
+  return url.protocol === 'https:' && ERLAUBTE_HOSTS.has(url.hostname.toLowerCase());
+}
+
+function linkAuswerten(url) {
+  let text = url.href;
+  try { text = decodeURIComponent(url.href); } catch { /* unvollständige %-Kodierung: roh weiter */ }
+  let lat;
+  let lng;
+  let name = null;
+
+  const genau = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  const at = text.match(/\/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (genau) [lat, lng] = [Number(genau[1]), Number(genau[2])];
+  else if (at) [lat, lng] = [Number(at[1]), Number(at[2])];
+
+  const ort = url.pathname.match(/\/maps\/place\/([^/@]+)/);
+  if (ort) name = decodeURIComponent(ort[1].replace(/\+/g, ' ')).trim();
+
+  // Zwischenschritt von share.google: q ist dort nur ein Kurzcode, kein Name
+  const zwischenschritt = url.pathname === '/share.google';
+  for (const key of zwischenschritt ? [] : ['q', 'query', 'destination']) {
+    const wert = url.searchParams.get(key);
+    if (!wert) continue;
+    const k = wert.match(KOORD);
+    if (k) {
+      if (lat === undefined) [lat, lng] = [Number(k[1]), Number(k[2])];
+    } else if (!name) {
+      name = wert.trim();
+    }
+  }
+
+  if (!(Number.isFinite(lat) && Number.isFinite(lng) && inDeutschland(lat, lng))) {
+    lat = null;
+    lng = null;
+  }
+  return { name: name ? name.slice(0, 120) : null, lat, lng };
+}
+
+async function weiterleitungenFolgen(start) {
+  let url = start;
+  for (let i = 0; i < 5; i++) {
+    const antwort = await fetch(url, {
+      redirect: 'manual',
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(5000),
+    });
+    const ziel = antwort.headers.get('location');
+    antwort.body?.cancel().catch(() => {});
+    if (antwort.status < 300 || antwort.status >= 400 || !ziel) return url;
+    const naechste = new URL(ziel, url);
+    if (!erlaubt(naechste)) return url; // fremdes Ziel: nicht folgen, mit bisheriger URL weiterarbeiten
+    url = naechste;
+    // Ziel enthält schon Koordinaten → fertig
+    if (/!3d-?\d|\/@-?\d/.test(url.href)) return url;
+  }
+  return url;
+}
+
+router.get('/link', async (req, res, next) => {
+  try {
+    const eingabe = String(req.query.url || '').trim().slice(0, 2000);
+    let ergebnis;
+
+    const k = eingabe.match(KOORD);
+    if (k) {
+      ergebnis = { name: null, lat: Number(k[1]), lng: Number(k[2]) };
+      if (!inDeutschland(ergebnis.lat, ergebnis.lng)) {
+        return res.status(422).json({ fehler: 'Diese Koordinaten liegen nicht in Deutschland.' });
+      }
+    } else {
+      let url;
+      try { url = new URL(eingabe); } catch { url = null; }
+      if (!url || !erlaubt(url)) {
+        return res.status(400).json({ fehler: 'Das ist kein Google-Maps-Link. Bitte den Link aus Google Maps („Teilen“ → „Link kopieren“) einfügen.' });
+      }
+      if (linkCache.has(url.href)) return res.json(linkCache.get(url.href));
+      const ende = await weiterleitungenFolgen(url);
+      ergebnis = linkAuswerten(ende);
+      ergebnis.cacheKey = url.href;
+    }
+
+    const antwort = { name: ergebnis.name, lat: ergebnis.lat, lng: ergebnis.lng, strasse: null, plz: null, ort: null, art: ergebnis.name ? 'laden' : null };
+    if (antwort.lat !== null) {
+      const rueck = await nominatim(REVERSE, { lat: antwort.lat, lon: antwort.lng, zoom: '18', addressdetails: '1' });
+      const a = rueck?.address || {};
+      const strasse = a.road || a.pedestrian || a.footway || a.square || a.place || null;
+      antwort.strasse = strasse ? [strasse, a.house_number].filter(Boolean).join(' ') : null;
+      antwort.plz = a.postcode || null;
+      antwort.ort = ORT_FELDER.map((f) => a[f]).find(Boolean) || null;
+    }
+
+    if (!antwort.name && antwort.lat === null) {
+      return res.status(422).json({ fehler: 'Aus diesem Link ließ sich weder ein Name noch eine Position lesen.' });
+    }
+
+    if (ergebnis.cacheKey) {
+      if (linkCache.size >= CACHE_MAX) linkCache.delete(linkCache.keys().next().value);
+      linkCache.set(ergebnis.cacheKey, antwort);
+    }
+    res.json(antwort);
+  } catch (err) {
+    if (err.name === 'TimeoutError' || err.status === 502) {
+      return res.status(504).json({ fehler: 'Der Link konnte gerade nicht gelesen werden. Bitte später noch einmal oder die Adresse eintippen.' });
+    }
+    next(err);
+  }
+});
+
 router.get('/', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim().slice(0, 200);

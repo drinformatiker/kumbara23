@@ -295,6 +295,69 @@ $('#zip').addEventListener('input', () => {
   }
 });
 
+// ---------- Google-Maps-Link übernehmen ----------
+
+const linkFeld = $('#mapsLink');
+const linkHinweis = $('#linkHinweis');
+const LINK_TEXT = linkHinweis.textContent;
+let letzterLink = '';
+
+function linkMeldung(text, art = '') {
+  linkHinweis.textContent = text || LINK_TEXT;
+  linkHinweis.className = art ? `link-meldung ${art}` : '';
+}
+
+async function linkUebernehmen() {
+  const wert = linkFeld.value.trim();
+  if (!wert) { linkMeldung('Bitte zuerst einen Link einfügen.', 'warnung'); return; }
+  if (wert === letzterLink) return;
+  letzterLink = wert;
+  await beschaeftigt($('#linkUebernehmen'), 'Lese Link …', async () => {
+    try {
+      const d = await api(`/api/geocode/link?url=${encodeURIComponent(wert)}`);
+      const uebernommen = [];
+      if (d.name && !$('#title').value.trim()) {
+        $('#title').value = d.name;
+        $('#title').removeAttribute('aria-invalid');
+        uebernommen.push('Name');
+      }
+      if (d.art && istNeu) $('#location_type').value = d.art;
+
+      if (d.lat !== null) {
+        if (d.plz) { $('#zip').value = d.plz; letztePlz = d.plz; }
+        if (d.ort) $('#city').value = d.ort;
+        if (d.strasse) $('#street').value = d.strasse;
+        for (const id of ['zip', 'city', 'street']) $(`#${id}`).removeAttribute('aria-invalid');
+        setzePin(d.lat, d.lng, 18);
+        adresseGeaendert = false;
+        $('#trefferWahl').hidden = true;
+        plzMeldung('');
+        uebernommen.push(d.strasse ? 'Adresse' : 'Ort', 'Position');
+        hinweis('Position aus dem Link übernommen. Pin verschieben, falls sie nicht genau stimmt.');
+        linkMeldung(`Übernommen: ${uebernommen.join(', ')}. Bitte kurz prüfen.`, 'ok');
+        if (!d.strasse) $('#street').focus();
+      } else {
+        linkMeldung(`${d.name ? `Name „${d.name}“ übernommen. ` : ''}Dieser Link enthält keine Adresse. Bitte PLZ und Straße eintragen. Tipp: Links aus der Google-Maps-App („Teilen“ → „Link kopieren“) enthalten meist die genaue Position.`, 'warnung');
+        $('#zip').focus();
+      }
+    } catch (err) {
+      letzterLink = '';
+      linkMeldung(fehlertext(err), 'warnung');
+    }
+  });
+}
+
+if (darfBearbeiten) {
+  linkFeld.addEventListener('paste', () => setTimeout(linkUebernehmen, 0));
+  linkFeld.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); linkUebernehmen(); }
+  });
+  linkFeld.addEventListener('input', () => { if (!linkFeld.value.trim()) { letzterLink = ''; linkMeldung(''); } });
+  $('#linkUebernehmen').addEventListener('click', () => { letzterLink = ''; linkUebernehmen(); });
+} else {
+  $('#linkBereich').hidden = true;
+}
+
 // ---------- Vorschläge beim Tippen der Straße ----------
 
 const strasse = $('#street');
