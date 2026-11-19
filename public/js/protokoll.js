@@ -1,5 +1,5 @@
 // Änderungsprotokoll (nur Admin): wer hat wann was geändert, filterbar
-import { sb, $, el, meldung, fehlertext, beschaeftigt, anmeldungPruefen, rahmen } from './core.js';
+import { sb, $, el, meldung, fehlertext, beschaeftigt, anmeldungPruefen, rahmen, t, locale } from './core.js';
 import { eintragElement } from './protokoll-text.js';
 
 const { profil } = await anmeldungPruefen({ nurAdmin: true });
@@ -20,16 +20,16 @@ if (personen.error || boxen.error) {
   meldung(box, 'fehler', fehlertext(personen.error || boxen.error));
   throw personen.error || boxen.error;
 }
-const personName = new Map(personen.data.map((p) => [p.id, p.full_name || p.email || 'Unbekannt']));
+const personName = new Map(personen.data.map((p) => [p.id, p.full_name || p.email || t('Unbekannt')]));
 const boxName = new Map(boxen.data.map((b) => [b.id, b.title]));
 const namen = {
-  person: (id) => personName.get(id) || 'Gelöschtes Konto',
+  person: (id) => personName.get(id) || t('Gelöschtes Konto'),
   box: (id) => boxName.get(id),
 };
 
 for (const p of personen.data) $('#person').append(el('option', { value: p.id }, p.full_name || p.email));
 for (const b of boxen.data) {
-  $('#box').append(el('option', { value: b.id }, `${b.title} (${b.code})${b.status === 'eingezogen' ? ', archiviert' : ''}`));
+  $('#box').append(el('option', { value: b.id }, `${b.title} (${b.code})${b.status === 'eingezogen' ? `, ${t('archiviert')}` : ''}`));
 }
 
 // Filter aus der Adresszeile (z. B. Link von der Box-Seite: /protokoll?box=…)
@@ -42,7 +42,7 @@ let geladen = 0;
 let letzterTag = '';
 let ladeNr = 0;
 
-const fmtTag = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fmtTag = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 function tagVon(iso) {
   const d = new Date(iso);

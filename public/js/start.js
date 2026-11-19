@@ -1,12 +1,12 @@
 // Übersicht: Liste links (Handy: unten), Karte rechts (Handy: oben) – beide gekoppelt
-import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE } from './core.js';
+import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, t, tn, locale } from './core.js';
 
 const { profil } = await anmeldungPruefen();
 rahmen(profil, 'start');
 const istAdmin = profil.role === 'admin';
 
 const vorname = (profil.full_name || '').split(' ')[0];
-$('#gruss').textContent = vorname ? `Hallo ${vorname}` : 'Hallo';
+$('#gruss').textContent = vorname ? t('Hallo {name}', { name: vorname }) : t('Hallo');
 $('#inhalt').hidden = false;
 
 const box = $('#meldung');
@@ -81,17 +81,19 @@ $('#nurMeine').checked = zustand.nurMeine;
 const zahl = (liste, status) => liste.filter((b) => b.due_status === status).length;
 if (meine.length) {
   const teile = [];
-  if (zahl(meine, 'ueberfaellig')) teile.push(`${zahl(meine, 'ueberfaellig')} überfällig`);
-  if (zahl(meine, 'diese_woche')) teile.push(`${zahl(meine, 'diese_woche')} diese Woche fällig`);
-  $('#zusammenfassung').textContent = `Du bist für ${meine.length} ${meine.length === 1 ? 'Box' : 'Boxen'} zuständig${teile.length ? `, davon ${teile.join(' und ')}.` : '. Alles im Plan.'}`;
+  if (zahl(meine, 'ueberfaellig')) teile.push(t('{n} überfällig', { n: zahl(meine, 'ueberfaellig') }));
+  if (zahl(meine, 'diese_woche')) teile.push(t('{n} diese Woche fällig', { n: zahl(meine, 'diese_woche') }));
+  $('#zusammenfassung').textContent = teile.length
+    ? tn(meine.length, 'Du bist für {n} Box zuständig, davon {teile}.', 'Du bist für {n} Boxen zuständig, davon {teile}.', { teile: teile.join(t(' und ')) })
+    : tn(meine.length, 'Du bist für {n} Box zuständig. Alles im Plan.', 'Du bist für {n} Boxen zuständig. Alles im Plan.');
 } else {
-  $('#zusammenfassung').textContent = `${boxen.length} aktive ${boxen.length === 1 ? 'Box' : 'Boxen'} im Verein.`;
+  $('#zusammenfassung').textContent = tn(boxen.length, '{n} aktive Box im Verein.', '{n} aktive Boxen im Verein.');
 }
 
 if (!boxen.length) {
   $('#leer').hidden = false;
   $('#leer').replaceChildren(istAdmin
-    ? el('span', {}, 'Noch keine Boxen. Leg die erste unter ', el('a', { href: '/box?neu' }, 'Box anlegen'), ' an.')
+    ? el('span', {}, t('Noch keine Boxen.'), ' ', el('a', { href: '/box?neu' }, t('Erste Box anlegen')))
     : 'Noch keine Boxen. Sobald der Admin Boxen einträgt, erscheinen sie hier und auf der Karte.');
   $('#kartenbereich').hidden = true;
   document.body.classList.add('ohne-karte');
@@ -203,7 +205,7 @@ function uebersichtAufbauen() {
 
   function kmText(km) {
     if (km === null) return '';
-    return km < 1 ? `${Math.round(km * 100) * 10} m` : `${km.toLocaleString('de-DE', { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
+    return km < 1 ? `${Math.round(km * 100) * 10} m` : `${km.toLocaleString(locale, { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
   }
 
   function sichtbar() {
@@ -246,7 +248,7 @@ function uebersichtAufbauen() {
         b.assigned_name ? b.assigned_name : el('em', {}, 'niemand zugewiesen')),
       b.open_problems
         ? el('span', { class: 'ue-zeile ue-problem' }, symbol('warn'),
-          problemText.get(b.id) || (b.open_problems === 1 ? '1 offenes Problem' : `${b.open_problems} offene Probleme`))
+          problemText.get(b.id) || tn(b.open_problems, '{n} offenes Problem', '{n} offene Probleme'))
         : null,
       !hatPosition(b) ? el('span', { class: 'ue-zeile leise' }, 'Noch keine Position, nicht auf der Karte') : null),
       el('div', { class: 'ue-aktionen' },

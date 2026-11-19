@@ -747,3 +747,13 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 .verlauf-box summary { cursor: pointer; font-weight: 700; font-size: 1.3rem; list-style-position: inside; }
 .verlauf-box[open] summary { margin-bottom: 12px; }
 .verlauf-box .protokoll-liste { margin: 0 0 12px; }
+
+/* ---------- Sprachwahl ---------- */
+
+.kopf-rechts { display: flex; align-items: center; gap: 14px; }
+.sprachwahl {
+  width: auto; min-height: 36px; padding: 4px 28px 4px 10px; font-size: 0.95rem;
+  border: 1.5px solid var(--linie); border-radius: 8px; background-color: var(--flaeche);
+}
+.anmeldung-sprache { margin-top: 16px; }
+.anmeldung-sprache .sprachwahl { min-height: 40px; }

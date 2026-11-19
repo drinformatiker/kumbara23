@@ -1,4 +1,6 @@
-import { sb, $, meldung, beschaeftigt, fehlertext, ladeProfil } from './core.js';
+import { sb, $, meldung, beschaeftigt, fehlertext, ladeProfil, sprachwahl, sprache, spracheMerken, t } from './core.js';
+
+$('#sprachwahl').append(sprachwahl(null));
 
 const box = $('#meldung');
 const formAnmelden = $('#anmelden');
@@ -45,8 +47,16 @@ formAnmelden.addEventListener('submit', async (e) => {
     const profil = await ladeProfil(data.user.id).catch(() => null);
     if (!profil || !profil.active) {
       await sb.auth.signOut();
-      meldung(box, 'fehler', 'Dieses Konto ist deaktiviert. Bitte wende dich an den Admin.');
+      meldung(box, 'fehler', t('Dieses Konto ist deaktiviert. Bitte wende dich an den Admin.'));
       return;
+    }
+    // Sprache: hier ausdrücklich gewählt → ins Profil; sonst die Sprache aus dem Profil nehmen
+    let gewaehlt = false;
+    try { gewaehlt = sessionStorage.getItem('qx-sprache-gewaehlt') === '1'; } catch { /* egal */ }
+    if (gewaehlt && profil.language !== sprache) {
+      await sb.from('profiles').update({ language: sprache }).eq('id', profil.id);
+    } else if (profil.language) {
+      spracheMerken(profil.language);
     }
     location.replace(profil.must_change_password ? '/passwort' : '/');
   });

@@ -1,4 +1,4 @@
-import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen } from './core.js';
+import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, t, tn } from './core.js';
 
 const { profil: ich } = await anmeldungPruefen({ nurAdmin: true });
 rahmen(ich, 'benutzer');
@@ -36,8 +36,10 @@ function zeigen() {
   $('#leer').hidden = treffer.length > 0;
   const aktiv = alle.filter((p) => p.active).length;
   $('#anzahl').textContent = treffer.length === alle.length
-    ? `${alle.length} ${alle.length === 1 ? 'Benutzer' : 'Benutzer'}${aktiv < alle.length ? `, davon ${alle.length - aktiv} deaktiviert` : ''}`
-    : `${treffer.length} von ${alle.length} Benutzern`;
+    ? (aktiv < alle.length
+      ? tn(alle.length, '{n} Benutzer, davon {d} deaktiviert', '{n} Benutzer, davon {d} deaktiviert', { d: alle.length - aktiv })
+      : tn(alle.length, '{n} Benutzer', '{n} Benutzer'))
+    : t('{a} von {b} Benutzern', { a: treffer.length, b: alle.length });
 }
 
 $('#suche').addEventListener('input', zeigen);
@@ -57,23 +59,23 @@ function pfeil() {
 function zeile(p) {
   const selbst = p.id === ich.id;
 
-  const rolle = el('select', { 'aria-label': `Rolle von ${p.full_name}`, disabled: selbst || !p.active },
+  const rolle = el('select', { 'aria-label': t('Rolle von {name}', { name: p.full_name }), disabled: selbst || !p.active },
     el('option', { value: 'vorstand', selected: p.role === 'vorstand' }, 'Vorstand'),
     el('option', { value: 'admin', selected: p.role === 'admin' }, 'Admin'),
   );
-  rolle.addEventListener('change', () => aendern(p, { role: rolle.value }, `${p.full_name} ist jetzt ${rolle.value === 'admin' ? 'Admin' : 'Vorstand'}.`));
+  rolle.addEventListener('change', () => aendern(p, { role: rolle.value }, t('{name} ist jetzt {rolle}.', { name: p.full_name, rolle: t(rolle.value === 'admin' ? 'Admin' : 'Vorstand') })));
 
   const mails = el('input', { type: 'checkbox', checked: p.notify_email, disabled: !p.active });
   mails.addEventListener('change', () => aendern(p, { notify_email: mails.checked },
-    mails.checked ? `${p.full_name} bekommt wieder Erinnerungen.` : `${p.full_name} bekommt keine Erinnerungen mehr.`));
+    mails.checked ? t('{name} bekommt wieder Erinnerungen.', { name: p.full_name }) : t('{name} bekommt keine Erinnerungen mehr.', { name: p.full_name })));
 
   const status = p.active
     ? el('button', { type: 'button', class: 'textknopf', disabled: selbst, onclick: () => {
-        if (confirm(`${p.full_name} deaktivieren? Die Person kann sich dann nicht mehr anmelden. Ihre Einträge bleiben erhalten.`)) {
-          aendern(p, { active: false }, `${p.full_name} ist deaktiviert.`);
+        if (confirm(t('{name} deaktivieren? Die Person kann sich dann nicht mehr anmelden. Ihre Einträge bleiben erhalten.', { name: p.full_name }))) {
+          aendern(p, { active: false }, t('{name} ist deaktiviert.', { name: p.full_name }));
         }
       } }, 'Deaktivieren')
-    : el('button', { type: 'button', class: 'textknopf', onclick: () => aendern(p, { active: true }, `${p.full_name} ist wieder aktiv.`) }, 'Wieder aktivieren');
+    : el('button', { type: 'button', class: 'textknopf', onclick: () => aendern(p, { active: true }, t('{name} ist wieder aktiv.', { name: p.full_name })) }, 'Wieder aktivieren');
 
   const neuesPw = p.active && !selbst
     ? el('button', { type: 'button', class: 'textknopf', onclick: () => startpasswort(p) }, 'Neues Startpasswort')
@@ -107,7 +109,7 @@ function zeile(p) {
       if (auf) offen.add(p.id); else offen.delete(p.id);
     },
   },
-  el('span', { class: 'person-name' }, p.full_name || '(ohne Namen)', selbst ? ' (du)' : ''),
+  el('span', { class: 'person-name' }, el('span', { translate: 'no' }, p.full_name || t('(ohne Namen)')), selbst ? ` ${t('(du)')}` : ''),
   p.active
     ? el('span', { class: `marker ${p.role}` }, p.role === 'admin' ? 'Admin' : 'Vorstand')
     : el('span', { class: 'marker aus' }, 'Deaktiviert'),
@@ -127,10 +129,10 @@ async function aendern(p, changes, okText) {
 }
 
 async function startpasswort(p) {
-  if (!confirm(`Neues Startpasswort für ${p.full_name} erzeugen? Das alte Passwort gilt dann nicht mehr.`)) return;
+  if (!confirm(t('Neues Startpasswort für {name} erzeugen? Das alte Passwort gilt dann nicht mehr.', { name: p.full_name }))) return;
   try {
     const { startPasswort } = await api(`/api/admin/users/${p.id}/startpasswort`, { method: 'POST' });
-    zeigePasswort(`Neues Startpasswort für ${p.full_name}`, `Anmelden mit ${p.email} und diesem Passwort:`, startPasswort);
+    zeigePasswort(t('Neues Startpasswort für {name}', { name: p.full_name }), t('Anmelden mit {email} und diesem Passwort:', { email: p.email }), startPasswort);
     meldung(box);
   } catch (err) {
     meldung(box, 'fehler', fehlertext(err));
@@ -170,7 +172,7 @@ formNeu.addEventListener('submit', async (e) => {
       formNeu.reset();
       neuZeigen(false);
       meldung(box);
-      zeigePasswort(`${res.full_name} ist angelegt`, `Anmelden mit ${res.email} und diesem Startpasswort:`, res.startPasswort);
+      zeigePasswort(t('{name} ist angelegt', { name: res.full_name }), t('Anmelden mit {email} und diesem Startpasswort:', { email: res.email }), res.startPasswort);
       await laden();
     } catch (err) {
       meldung(box, 'fehler', fehlertext(err));

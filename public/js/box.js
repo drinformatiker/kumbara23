@@ -1,4 +1,4 @@
-import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, faelligkeit, adresse, datum } from './core.js';
+import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, faelligkeit, adresse, datum, t, tn } from './core.js';
 import { aktivitaetStarten } from './box-aktivitaet.js';
 import { adresseTeilen, strasseTeilen } from './adresse-teilen.js';
 import { eintragElement } from './protokoll-text.js';
@@ -59,10 +59,10 @@ function zeigeStatus() {
   const f = faelligkeit(daten);
   $('#status').hidden = false;
   $('#status').className = `faellig gross ${f.klasse}`;
-  $('#status').textContent = daten.last_emptied_at ? f.lang : `${f.lang} (noch nie geleert)`;
+  $('#status').textContent = daten.last_emptied_at ? f.lang : t('{text} (noch nie geleert)', { text: f.lang });
   const p = daten.open_problems;
   $('#problemStatus').hidden = !p;
-  $('#problemStatus').textContent = p === 1 ? '1 offenes Problem' : `${p} offene Probleme`;
+  $('#problemStatus').textContent = tn(p, '{n} offenes Problem', '{n} offene Probleme');
 }
 
 async function statusNeuLaden() {
@@ -105,7 +105,7 @@ if (istNeu) {
       feld.append(el('option', { value: wert }, `${wert} Monate`));
     }
     if (name === 'assigned_to' && wert && ![...feld.options].some((o) => o.value === wert)) {
-      feld.append(el('option', { value: wert }, `${daten.assigned_name || 'Unbekannt'} (deaktiviert)`));
+      feld.append(el('option', { value: wert }, t('{name} (deaktiviert)', { name: daten.assigned_name || t('Unbekannt') })));
     }
     feld.value = wert ?? '';
   }
@@ -147,7 +147,7 @@ if (!istNeu && istAdmin) {
       return;
     }
     const personName = new Map((leute.data || []).map((p) => [p.id, p.full_name || p.email]));
-    const namen = { person: (id) => personName.get(id) || 'Gelöschtes Konto', box: (id) => (id === boxId ? daten.title : null) };
+    const namen = { person: (id) => personName.get(id) || t('Gelöschtes Konto'), box: (id) => (id === boxId ? daten.title : null) };
     $('#verlaufListe').replaceChildren(...log.data.map((e) => eintragElement(e, namen, { mitBoxLink: false })));
     $('#verlaufListeLeer').hidden = log.data.length > 0;
     $('#verlaufListe').hidden = !log.data.length;
@@ -215,8 +215,8 @@ async function statusSetzen(status) {
 
 if (!istNeu && daten.status === 'eingezogen') {
   $('#archivHinweis').hidden = false;
-  $('#archivText').textContent = `Diese Box ist archiviert${daten.retired_at ? ` (eingezogen am ${datum(daten.retired_at)})` : ''}. `
-    + 'Sie erscheint nicht auf der Karte, in der Liste oder in den Erinnerungen. Leerungen und Notizen bleiben erhalten.';
+  $('#archivText').textContent = `${daten.retired_at ? t('Diese Box ist archiviert (eingezogen am {datum}).', { datum: datum(daten.retired_at) }) : t('Diese Box ist archiviert.')} `
+    + t('Sie erscheint nicht auf der Karte, in der Liste oder in den Erinnerungen. Leerungen und Notizen bleiben erhalten.');
   $('#reaktivieren').hidden = !istAdmin;
   $('#zurueck').href = '/boxen?archiv=1';
   $('#zurueck').textContent = 'Archiv';
@@ -225,7 +225,7 @@ if (!istNeu && daten.status === 'eingezogen') {
 $('#reaktivieren').addEventListener('click', async () => {
   const ok = await frage({
     titel: 'Box wieder aktivieren?',
-    texte: [`„${daten.title}“ erscheint dann wieder auf der Karte, in der Liste und in den Erinnerungen.`],
+    texte: [t('„{name}“ erscheint dann wieder auf der Karte, in der Liste und in den Erinnerungen.', { name: daten.title })],
     knoepfe: [{ wert: 'ja', text: 'Ja, wieder aktivieren' }],
   });
   if (ok === 'ja' && await statusSetzen('aktiv')) location.replace(`/box?id=${boxId}&gespeichert=aktiv`);
@@ -239,7 +239,7 @@ if (!istNeu && istAdmin) {
   $('#entfernen').addEventListener('click', async () => {
     const wahl = archiviert ? 'loeschen' : await frage({
       titel: 'Box entfernen',
-      texte: [`Was soll mit „${daten.title}“ passieren?`],
+      texte: [t('Was soll mit „{name}“ passieren?', { name: daten.title })],
       wahl: [
         { wert: 'archiv', titel: 'Archivieren (empfohlen)', text: 'Die Box gilt als eingezogen: weg von Karte, Liste und Erinnerungen. Leerungen und Notizen bleiben erhalten. Du kannst sie jederzeit wieder aktivieren.' },
         { wert: 'loeschen', titel: 'Endgültig löschen', text: 'Die Box wird mit allen Leerungen und Notizen gelöscht. Das lässt sich nicht rückgängig machen.', gefahr: true },
@@ -249,7 +249,7 @@ if (!istNeu && istAdmin) {
     if (wahl === 'archiv') {
       const ok = await frage({
         titel: 'Box archivieren?',
-        texte: [`Bist du sicher? „${daten.title}“ wird archiviert. Du findest sie danach in der Box-Liste unter „Archiv“.`],
+        texte: [t('Bist du sicher? „{name}“ wird archiviert. Du findest sie danach in der Box-Liste unter „Archiv“.', { name: daten.title })],
         knoepfe: [{ wert: 'ja', text: 'Ja, archivieren' }],
       });
       if (ok === 'ja' && await statusSetzen('eingezogen')) location.replace(`/box?id=${boxId}&gespeichert=archiv`);
@@ -260,7 +260,10 @@ if (!istNeu && istAdmin) {
       const ok = await frage({
         titel: 'Wirklich endgültig löschen?',
         texte: [
-          `„${daten.title}“ (${daten.code}) wird mit ${leerungen} ${leerungen === 1 ? 'Leerung' : 'Leerungen'} und ${notizen} ${notizen === 1 ? 'Notiz' : 'Notizen'} gelöscht.`,
+          t('„{name}“ ({code}) wird mit {leerungen} und {notizen} gelöscht.', {
+            name: daten.title, code: daten.code,
+            leerungen: tn(leerungen, '{n} Leerung', '{n} Leerungen'), notizen: tn(notizen, '{n} Notiz', '{n} Notizen'),
+          }),
           'Das kann nicht rückgängig gemacht werden. Im Änderungsprotokoll bleibt vermerkt, wer die Box gelöscht hat.',
         ],
         knoepfe: [{ wert: 'ja', text: 'Ja, endgültig löschen', gefahr: true }],
@@ -494,7 +497,7 @@ async function linkUebernehmen() {
     adressfelderSetzen(teile);
     adresseGeaendert = true;
     const fehlt = [!teile.plz && 'PLZ', !teile.ort && 'Ort', !teile.nr && 'Hausnummer'].filter(Boolean);
-    linkMeldung(fehlt.length ? `Übernommen. Bitte noch ergänzen: ${fehlt.join(', ')}.` : 'Adresse übernommen und aufgeteilt. Bitte kurz prüfen.', fehlt.length ? 'warnung' : 'ok');
+    linkMeldung(fehlt.length ? t('Übernommen. Bitte noch ergänzen: {felder}.', { felder: fehlt.map((f) => t(f)).join(', ') }) : t('Adresse übernommen und aufgeteilt. Bitte kurz prüfen.'), fehlt.length ? 'warnung' : 'ok');
     if (teile.strasse && teile.ort) await adresseSuchen({ still: true });
     return;
   }
@@ -517,11 +520,11 @@ async function linkUebernehmen() {
         adresseGeaendert = false;
         uebernommen.push(d.strasse ? 'Adresse' : 'Ort', 'Position');
         hinweis('Position übernommen. Pin verschieben, falls sie nicht genau stimmt.');
-        linkMeldung(`Übernommen: ${uebernommen.join(', ')}. Bitte kurz prüfen.`, 'ok');
+        linkMeldung(t('Übernommen: {felder}. Bitte kurz prüfen.', { felder: uebernommen.map((f) => t(f)).join(', ') }), 'ok');
         if (!d.strasse) $('#street').focus();
         else if (!d.nr) $('#house_number').focus();
       } else {
-        linkMeldung(`${d.name ? `Name „${d.name}“ übernommen. ` : ''}Dieser Link enthält keine Adresse. Bitte PLZ und Straße eintragen. Tipp: Links aus der Google-Maps-App („Teilen“ → „Link kopieren“) enthalten meist die genaue Position.`, 'warnung');
+        linkMeldung(`${d.name ? `${t('Name „{name}“ übernommen.', { name: d.name })} ` : ''}${t('Dieser Link enthält keine Adresse. Bitte PLZ und Straße eintragen. Tipp: Links aus der Google-Maps-App („Teilen“ → „Link kopieren“) enthalten meist die genaue Position.')}`, 'warnung');
         $('#zip').focus();
       }
     } catch (err) {
@@ -737,7 +740,7 @@ form.addEventListener('submit', async (e) => {
     if (error) {
       if (error.code === '23505') {
         $('#code').setAttribute('aria-invalid', 'true');
-        meldung(box, 'fehler', `Den Code ${zeile.code} gibt es schon. Bitte einen anderen wählen.`);
+        meldung(box, 'fehler', t('Den Code {code} gibt es schon. Bitte einen anderen wählen.', { code: zeile.code }));
       } else if (error.code === '42501') {
         meldung(box, 'fehler', error.message || 'Dafür fehlt dir die Berechtigung.');
       } else {

@@ -1,4 +1,4 @@
-import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, datum } from './core.js';
+import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, datum, t, tn } from './core.js';
 
 const { profil } = await anmeldungPruefen();
 rahmen(profil, 'boxen');
@@ -8,7 +8,7 @@ $('#inhalt').hidden = false;
 
 const box = $('#meldung');
 const geloescht = new URLSearchParams(location.search).get('geloescht');
-if (geloescht) meldung(box, 'ok', `„${geloescht}“ wurde endgültig gelöscht.`);
+if (geloescht) meldung(box, 'ok', t('„{name}“ wurde endgültig gelöscht.', { name: geloescht }));
 
 if (archiv) {
   document.title = 'Archiv – QutîyaXeri';
@@ -28,7 +28,7 @@ const { data, error } = await sb
 // Anzahl im Archiv für den Link unter der Liste
 if (!archiv) {
   const { count } = await sb.from('boxes').select('id', { count: 'exact', head: true }).eq('status', 'eingezogen');
-  $('#archivLink').textContent = count ? `Archiv ansehen (${count} ${count === 1 ? 'eingezogene Box' : 'eingezogene Boxen'})` : 'Archiv ansehen (leer)';
+  $('#archivLink').textContent = count ? tn(count, 'Archiv ansehen ({n} eingezogene Box)', 'Archiv ansehen ({n} eingezogene Boxen)') : t('Archiv ansehen (leer)');
 }
 
 if (error) {
@@ -102,9 +102,9 @@ function zeile(b) {
         ),
       ),
       el('span', { class: 'boxzeile-status' },
-        el('span', { class: `faellig ${f.klasse}` }, archiv && b.retired_at ? `Eingezogen am ${datum(b.retired_at)}` : f.lang),
+        el('span', { class: `faellig ${f.klasse}` }, archiv && b.retired_at ? t('Eingezogen am {datum}', { datum: datum(b.retired_at) }) : f.lang),
         b.open_problems
-          ? el('span', { class: 'problem' }, b.open_problems === 1 ? '1 offenes Problem' : `${b.open_problems} offene Probleme`)
+          ? el('span', { class: 'problem' }, tn(b.open_problems, '{n} offenes Problem', '{n} offene Probleme'))
           : null,
         !Number.isFinite(b.lat) ? el('span', { class: 'hinweis-klein' }, 'Nicht auf der Karte') : null,
       ),
@@ -137,11 +137,13 @@ function zeigen() {
 
   const ueber = alle.filter((b) => b.due_status === 'ueberfaellig').length;
   $('#anzahl').textContent = !alle.length ? '' : treffer.length === alle.length
-    ? (archiv ? `${alle.length} ${alle.length === 1 ? 'eingezogene Box' : 'eingezogene Boxen'}` : `${alle.length} aktive ${alle.length === 1 ? 'Box' : 'Boxen'}${ueber ? `, davon ${ueber} überfällig` : ''}`)
-    : `${treffer.length} von ${alle.length} Boxen`;
+    ? (archiv ? tn(alle.length, '{n} eingezogene Box', '{n} eingezogene Boxen')
+      : ueber ? tn(alle.length, '{n} aktive Box, davon {u} überfällig', '{n} aktive Boxen, davon {u} überfällig', { u: ueber })
+        : tn(alle.length, '{n} aktive Box', '{n} aktive Boxen'))
+    : t('{a} von {b} Boxen', { a: treffer.length, b: alle.length });
 
   const aktiveFilter = ['faellig', 'person', 'typ', 'stadt'].filter((f) => w[f]).length + (w.probleme ? 1 : 0);
-  $('#filterAnzahl').textContent = aktiveFilter ? `(${aktiveFilter} aktiv)` : '';
+  $('#filterAnzahl').textContent = aktiveFilter ? t('({n} aktiv)', { n: aktiveFilter }) : '';
 
   // Filter in der Adresszeile merken
   const neu = new URLSearchParams();

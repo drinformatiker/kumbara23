@@ -4,9 +4,9 @@
 // - Daten (Supabase, /api) und Kartenkacheln werden NIE gespeichert
 // Nach größeren Änderungen VERSION erhöhen, dann wird der alte Speicher gelöscht.
 
-const VERSION = 'qx-v1';
+const VERSION = 'qx-v2';
 const OFFLINE = '/offline';
-const VORAB = [OFFLINE, '/css/style.css', '/icons/icon-192.png'];
+const VORAB = [OFFLINE, '/css/style.css', '/icons/icon-192.png', '/js/i18n.js', '/js/i18n-tr.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(VORAB)).then(() => self.skipWaiting()));

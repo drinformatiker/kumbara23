@@ -1,5 +1,5 @@
 // Leerungen und Notizen auf der Box-Seite
-import { sb, $, el, meldung, beschaeftigt, fehlertext, datum } from './core.js';
+import { sb, $, el, meldung, beschaeftigt, fehlertext, datum, t, tn, locale } from './core.js';
 
 const ZEIGEN_ANFANG = 5;
 const TAG_MS = 24 * 60 * 60 * 1000;
@@ -10,11 +10,11 @@ function heute() {
 }
 
 function zeitpunkt(iso) {
-  return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     .format(new Date(iso));
 }
 
-const fmtTagJahr = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const fmtTagJahr = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' });
 function tagMitJahr(iso) {
   return fmtTagJahr.format(new Date(`${iso}T00:00:00Z`));
 }
@@ -33,7 +33,7 @@ function juenger24h(iso) {
  */
 export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, statusNeuLaden }) {
   const istAdmin = profil.role === 'admin';
-  const name = (id) => (id ? namen.get(id) || 'Ehemaliges Mitglied' : 'Unbekannt');
+  const name = (id) => (id ? namen.get(id) || t('Gelöschtes Konto') : t('Unbekannt'));
 
   $('#leerungen').hidden = false;
   $('#notizen').hidden = false;
@@ -81,8 +81,8 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
           }, istAdmin ? 'Löschen' : 'Rückgängig')
           : null,
       ),
-      el('span', { class: 'verlauf-wer' }, `Geleert von ${name(l.emptied_by)}`),
-      l.note ? el('span', { class: 'verlauf-notiz' }, l.note) : null,
+      el('span', { class: 'verlauf-wer' }, t('Geleert von {name}', { name: name(l.emptied_by) })),
+      l.note ? el('span', { class: 'verlauf-notiz', translate: 'no' }, l.note) : null,
     )));
     const heuteGeleert = leerungen.some((l) => l.emptied_at === heute());
     $('#jetztGeleert').disabled = heuteGeleert;
@@ -92,7 +92,7 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
     $('#verlaufLeer').hidden = leerungen.length > 0;
     const verlaufAlle = $('#verlaufAlle');
     verlaufAlle.hidden = leerungen.length <= ZEIGEN_ANFANG;
-    verlaufAlle.textContent = alleZeigen ? 'Weniger anzeigen' : `Alle ${leerungen.length} Leerungen anzeigen`;
+    verlaufAlle.textContent = alleZeigen ? t('Weniger anzeigen') : t('Alle {n} Leerungen anzeigen', { n: leerungen.length });
   }
 
   $('#verlaufAlle').addEventListener('click', () => {
@@ -106,7 +106,7 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
       const { error } = await sb.from('emptyings').insert(zeile);
       if (error) {
         if (error.code === '23505') {
-          meldung(leerMeldung, 'info', `Für den ${datum(emptied_at)} ist schon eine Leerung eingetragen.`);
+          meldung(leerMeldung, 'info', t('Für den {datum} ist schon eine Leerung eingetragen.', { datum: datum(emptied_at) }));
         } else if (error.code === '23514' || error.code === '42501') {
           meldung(leerMeldung, 'fehler', error.message);
         } else {
@@ -118,8 +118,8 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
       $('#leerDatum').value = heute();
       $('#leerenMehr').open = false;
       await Promise.all([leerungenLaden(), statusNeuLaden()]);
-      const naechste = box.next_due_at ? ` Nächste Leerung: ${tagMitJahr(box.next_due_at)}` : '';
-      meldung(leerMeldung, 'ok', `Leerung vom ${datum(emptied_at)} eingetragen.${naechste}`);
+      const naechste = box.next_due_at ? ` ${t('Nächste Leerung: {datum}', { datum: tagMitJahr(box.next_due_at) })}` : '';
+      meldung(leerMeldung, 'ok', `${t('Leerung vom {datum} eingetragen.', { datum: datum(emptied_at) })}${naechste}`);
     });
     leerungenZeigen(); // Knopfzustand nach „beschäftigt“ wiederherstellen
   }
@@ -140,8 +140,8 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
 
   async function leerungLoeschen(l) {
     const frage = istAdmin
-      ? `Leerung vom ${datum(l.emptied_at)} löschen? Das steht danach im Änderungsprotokoll.`
-      : `Leerung vom ${datum(l.emptied_at)} zurücknehmen?`;
+      ? t('Leerung vom {datum} löschen? Das steht danach im Änderungsprotokoll.', { datum: datum(l.emptied_at) })
+      : t('Leerung vom {datum} zurücknehmen?', { datum: datum(l.emptied_at) });
     if (!confirm(frage)) return;
     const { data, error } = await sb.from('emptyings').delete().eq('id', l.id).select('id');
     if (error || !data?.length) {
@@ -149,7 +149,7 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
       return;
     }
     await Promise.all([leerungenLaden(), statusNeuLaden()]);
-    meldung(leerMeldung, 'ok', `Leerung vom ${datum(l.emptied_at)} entfernt.`);
+    meldung(leerMeldung, 'ok', t('Leerung vom {datum} entfernt.', { datum: datum(l.emptied_at) }));
   }
 
   // ---------- Notizen ----------
@@ -183,10 +183,10 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
         n.is_problem
           ? el('span', { class: offen ? 'problem' : 'erledigt-marke' }, offen ? 'Offenes Problem' : 'Problem erledigt')
           : null,
-        el('p', { class: 'notiz-text' }, n.text),
-        el('span', { class: 'notiz-wer' }, `${name(n.author_id)}, ${zeitpunkt(n.created_at)}`),
+        el('p', { class: 'notiz-text', translate: 'no' }, n.text),
+        el('span', { class: 'notiz-wer', translate: 'no' }, `${name(n.author_id)}, ${zeitpunkt(n.created_at)}`),
         n.is_problem && n.resolved
-          ? el('span', { class: 'notiz-wer' }, `Erledigt von ${name(n.resolved_by)}, ${zeitpunkt(n.resolved_at)}`)
+          ? el('span', { class: 'notiz-wer' }, t('Erledigt von {name}, {zeit}', { name: name(n.resolved_by), zeit: zeitpunkt(n.resolved_at) }))
           : null,
         el('div', { class: 'notiz-aktionen' },
           n.is_problem && darfBearbeiten
@@ -245,7 +245,7 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
   }
 
   async function notizLoeschen(n) {
-    if (!confirm('Diese Notiz löschen?')) return;
+    if (!confirm(t('Diese Notiz löschen?'))) return;
     const { data, error } = await sb.from('box_notes').delete().eq('id', n.id).select('id');
     if (error || !data?.length) {
       meldung(notizMeldung, 'fehler', error ? fehlertext(error) : 'Nicht gelöscht: Eigene Notizen lassen sich nur 24 Stunden lang löschen.');
