@@ -56,6 +56,14 @@ async function main() {
   });
   if (error) throw error;
 
+  // Supabase setzt app_metadata erst nach dem Anlegen; der Profil-Trigger sieht die Rolle
+  // deshalb noch nicht. Rolle hier ausdrücklich setzen.
+  const { error: roleError } = await supabase
+    .from('profiles')
+    .update({ role: 'admin' })
+    .eq('id', data.user.id);
+  if (roleError) throw roleError;
+
   console.log('Admin angelegt:', data.user.email);
   console.log('Startpasswort (jetzt notieren, wird nicht gespeichert):', password);
   console.log('Beim ersten Login muss das Passwort geändert werden.');

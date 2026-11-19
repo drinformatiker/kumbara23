@@ -29,7 +29,8 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 ## Stand
 - [x] Phase 1 Grundgerüst (Express 5, statisches Frontend in `public/`, `/api/health`)
 - [x] Phase 2 Supabase + RLS (Projekt `spendenboxen`, ref `<projekt-ref>`, Free-Plan; 16 Rechte-Tests per SQL bestanden, Security-Advisor ohne Befund)
-  - offen (manuell): Sign-up im Dashboard ausschalten, Secret Key in .env, `npm run create-admin`
+  - erster Admin angelegt (19.11.2026). Offen (manuell): Sign-up im Dashboard ausschalten
+  - Windows: PowerShell blockiert `npm` (Execution Policy) → `npm.cmd ...` benutzen
 - [ ] Phase 3 Login + Rollen
 - [ ] Phase 4 Boxen verwalten
 - [ ] Phase 5 Leerungen
@@ -61,7 +62,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 
 ## Datenbank-Hinweise
 - Hilfsfunktionen im Schema `private` (nicht per API erreichbar): `is_admin()`, `is_active_user()`, `is_box_assignee(box_id)`.
-- Neue Auth-Benutzer → Profil automatisch per Trigger; Rolle kommt aus `app_metadata.role` (nur serverseitig setzbar).
+- Neue Auth-Benutzer → Profil automatisch per Trigger (immer erst als `vorstand`). ACHTUNG: `auth.admin.createUser()` setzt app_metadata erst nach dem Insert, der Trigger sieht die Rolle nicht. Admin-Rolle daher danach serverseitig per `profiles.update({ role })` setzen (so in create-admin und im künftigen Admin-Endpunkt).
 - Guard-Trigger: Vorstand darf Rolle/Status/E-Mail, Box-Code/Zuständigkeit/Status und Notiz-Inhalte nicht ändern.
 - View `boxes_overview` (security_invoker): `next_due_at`, `due_status` (`ueberfaellig` | `diese_woche` | `spaeter` | `eingezogen`), `open_problems`. Ändern sich Spalten von `boxes`, View neu anlegen.
 - Bei jeder neuen Tabelle: RLS an, `revoke all ... from anon`, `revoke truncate ... from authenticated`, ggf. Audit-Trigger.
