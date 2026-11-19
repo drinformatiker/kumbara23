@@ -90,7 +90,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 ## Gestaltung
 - Schrift Atkinson Hyperlegible Next (selbst gehostet, gut lesbar auch für Ältere), Farben Petrol `#1f5c55`, Tinte `#17302c`, Messing `#c4912f` (nur Akzent), Papier `#eef3f0`.
 - Markenzeichen: Münzschlitz (`.schlitz`); einzige Animation: Münze fällt beim Login in den Schlitz.
-- Handy: Navigation unten (Daumen), ab 900px oben im Kopf. Listen mit Trennlinien statt Kartenstapel.
+- Handy: Navigation unten (Daumen), ab 900px oben im Kopf. Große Bildschirme: Grundschrift wächst (ab 1400px 106,25 %, ab 1800px 112,5 %), deshalb Größen möglichst in rem. Menü oben 1.12rem. Übersicht-Leiste `clamp(27rem, 30vw, 36rem)`. Listen mit Trennlinien statt Kartenstapel.
 - CSP erlaubt keine Inline-Skripte/-Styles: kein `style="..."`, kein `<script>` im HTML. `img-src` erlaubt `tile.openstreetmap.org` (Kartenkacheln). Referrer-Policy `strict-origin-when-cross-origin`, weil OSM-Kacheln einen Referer verlangen.
 - Karte: Leaflet 1.9 aus node_modules, Pin als `L.divIcon` (`.pin`: Petrol mit Messingkern). Ampelfarben rot/orange/grün immer zusammen mit Text.
 

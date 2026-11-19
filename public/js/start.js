@@ -392,8 +392,12 @@ function uebersichtAufbauen() {
 
   // Karte an ihre echte Größe anpassen (Layout steht erst nach dem ersten Zeichnen fest)
   let ersteGroesse = true;
+  let groesseTimer;
   new ResizeObserver(() => {
     karte.invalidateSize();
+    // Fehlende Kacheln für die neue Größe nachladen
+    clearTimeout(groesseTimer);
+    groesseTimer = setTimeout(() => { karte.invalidateSize(); karte.fire('moveend'); }, 150);
     if (ersteGroesse) {
       ersteGroesse = false;
       karteEinpassen(sichtbar());
