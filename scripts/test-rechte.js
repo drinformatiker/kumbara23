@@ -194,6 +194,68 @@ async function main() {
     const m = geo.json.treffer?.[0];
     pruefe('Adresssuche findet Marienplatz München', geo.status === 200 && m && Math.abs(m.lat - 48.137) < 0.01 && Math.abs(m.lng - 11.575) < 0.01, m ? `${m.lat}, ${m.lng}` : `Status ${geo.status} ${geo.json.fehler || ''}`);
 
+    // ---------- Leerungen ----------
+    const { data: heuteZeile } = await admin.c.from('boxes_overview').select('today').eq('id', eigeneBox.id).single();
+    const heute = heuteZeile.today;
+    const tagVersetzt = (tage) => new Date(Date.parse(`${heute}T12:00:00Z`) + tage * 86400000).toISOString().slice(0, 10);
+
+    const { data: leer1, error: leer1Err } = await vorstandAktiv.c.from('emptyings')
+      .insert({ box_id: eigeneBox.id, emptied_at: heute, emptied_by: a.user.id }).select('id, emptied_by');
+    pruefe('Vorstand leert eigene Box', !leer1Err && leer1?.length === 1, leer1Err?.message);
+    pruefe('Leerung: Urheber setzt die Datenbank (nicht fälschbar)', leer1?.[0]?.emptied_by === vId);
+
+    const { data: nachLeeren } = await vorstandAktiv.c.from('boxes_overview').select('due_status, last_emptied_at, next_due_at').eq('id', eigeneBox.id).single();
+    pruefe('Nach dem Leeren: nicht mehr überfällig', nachLeeren?.due_status === 'spaeter' && nachLeeren?.last_emptied_at === heute, JSON.stringify(nachLeeren));
+
+    const { error: doppelLeerErr } = await vorstandAktiv.c.from('emptyings').insert({ box_id: eigeneBox.id, emptied_at: heute });
+    pruefe('Zweite Leerung am selben Tag wird abgelehnt', doppelLeerErr?.code === '23505', doppelLeerErr?.code);
+
+    const { error: zukunftErr } = await vorstandAktiv.c.from('emptyings').insert({ box_id: eigeneBox.id, emptied_at: tagVersetzt(1) });
+    pruefe('Leerung in der Zukunft wird abgelehnt', zukunftErr?.code === '23514', zukunftErr?.code);
+
+    const { error: vorherErr } = await admin.c.from('emptyings').insert({ box_id: eigeneBox.id, emptied_at: tagVersetzt(-200) });
+    pruefe('Leerung vor dem Aufstelldatum wird abgelehnt', vorherErr?.code === '23514', vorherErr?.code);
+
+    const { error: fremdLeerErr } = await vorstandAktiv.c.from('emptyings').insert({ box_id: fremdeBox.id, emptied_at: heute });
+    pruefe('Vorstand leert fremde Box NICHT', !!fremdLeerErr, fremdLeerErr?.message);
+
+    const { data: adminLeer } = await admin.c.from('emptyings').insert({ box_id: eigeneBox.id, emptied_at: tagVersetzt(-30) }).select('id');
+    const { data: fremdWeg } = await vorstandAktiv.c.from('emptyings').delete().eq('id', adminLeer?.[0]?.id).select('id');
+    pruefe('Vorstand löscht Leerung eines anderen NICHT', (fremdWeg || []).length === 0);
+
+    const { data: eigenWeg } = await vorstandAktiv.c.from('emptyings').delete().eq('id', leer1?.[0]?.id).select('id');
+    pruefe('Vorstand nimmt eigene Leerung zurück (24 Stunden)', eigenWeg?.length === 1);
+
+    const { data: leerLog } = await admin.c.from('audit_log').select('changed_by, action').eq('table_name', 'emptyings').eq('record_id', leer1?.[0]?.id);
+    pruefe('Protokoll: Leerung und Rücknahme mit Vorstand als Urheber',
+      ['insert', 'delete'].every((act) => (leerLog || []).some((l) => l.action === act && l.changed_by === vId)), `${(leerLog || []).length} Einträge`);
+
+    // ---------- Notizen ----------
+    const { data: notiz, error: notizErr } = await vorstandAktiv.c.from('box_notes')
+      .insert({ box_id: eigeneBox.id, text: 'Box hat einen Riss', is_problem: true, resolved: true, author_id: a.user.id })
+      .select('id, author_id, resolved');
+    pruefe('Vorstand meldet Problem an eigener Box', !notizErr && notiz?.length === 1, notizErr?.message);
+    pruefe('Notiz: Urheber und „offen“ setzt die Datenbank', notiz?.[0]?.author_id === vId && notiz?.[0]?.resolved === false);
+
+    const { data: mitProblem } = await vorstandAktiv.c.from('boxes_overview').select('open_problems').eq('id', eigeneBox.id).single();
+    pruefe('Offenes Problem erscheint in der Übersicht', mitProblem?.open_problems === 1);
+
+    const { error: fremdNotizErr } = await vorstandAktiv.c.from('box_notes').insert({ box_id: fremdeBox.id, text: 'Hallo' });
+    pruefe('Vorstand schreibt KEINE Notiz an fremde Box', !!fremdNotizErr, fremdNotizErr?.message);
+
+    const { error: textErr } = await vorstandAktiv.c.from('box_notes').update({ text: 'geändert' }).eq('id', notiz?.[0]?.id);
+    pruefe('Vorstand ändert Notiztext NICHT', textErr?.code === '42501', textErr?.code);
+
+    const { data: erledigt, error: erledigtErr } = await vorstandAktiv.c.from('box_notes').update({ resolved: true }).eq('id', notiz?.[0]?.id).select('resolved_by, resolved_at');
+    pruefe('Vorstand markiert Problem als erledigt', !erledigtErr && erledigt?.[0]?.resolved_by === vId && !!erledigt?.[0]?.resolved_at, erledigtErr?.message);
+
+    const { data: ohneProblem } = await vorstandAktiv.c.from('boxes_overview').select('open_problems').eq('id', eigeneBox.id).single();
+    pruefe('Erledigtes Problem verschwindet aus der Übersicht', ohneProblem?.open_problems === 0);
+
+    const { data: adminNotiz } = await admin.c.from('box_notes').insert({ box_id: eigeneBox.id, text: 'Notiz vom Admin' }).select('id');
+    const { data: adminNotizWeg } = await vorstandAktiv.c.from('box_notes').delete().eq('id', adminNotiz?.[0]?.id).select('id');
+    pruefe('Vorstand löscht fremde Notiz NICHT', (adminNotizWeg || []).length === 0);
+
     await admin.c.from('boxes').delete().in('id', neueBoxen.map((b) => b.id));
 
     // Registrierung über die Supabase-API
@@ -205,7 +267,7 @@ async function main() {
     // Seiten
     const cfg = await fetch(`${BASE}/config.js`).then((r) => r.text());
     pruefe('config.js enthält keinen Secret Key', !cfg.includes(SUPABASE_SERVICE_ROLE_KEY) && cfg.includes(SUPABASE_ANON_KEY));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/vendor/leaflet/leaflet.js']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/js/box-aktivitaet.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

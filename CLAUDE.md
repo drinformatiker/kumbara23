@@ -36,7 +36,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - [x] Phase 3 Login + Rollen (Login, Passwort vergessen, Pflicht-Passwortwechsel, Profil, Benutzerverwaltung für Admin; `npm run test:rechte` 30/30 bestanden, Browser-Test Handy + Desktop)
   - offen (manuell): Supabase → Authentication → URL Configuration: `http://localhost:3100/passwort` als Redirect-URL eintragen (später auch die Hostinger-Adresse), sonst führt der „Passwort vergessen“-Link ins Leere. Supabase-Standard-Mailversand ist stark begrenzt → später eigenes SMTP in Supabase eintragen.
 - [x] Phase 4 Boxen verwalten (Liste mit Suche/Filter/Sortierung, Anlegen/Bearbeiten, Karte mit verschiebbarem Pin, Adresssuche über Server-Proxy, Zuweisung; `npm run test:rechte` 45/45, Browser-Test Handy + Desktop)
-- [ ] Phase 5 Leerungen
+- [x] Phase 5 Leerungen + Notizen („Jetzt geleert“, anderes Datum + Anmerkung, Historie, Rückgängig 24 h, Notizen mit Haken „Problem“, erledigt/wieder öffnen; `npm run test:rechte` 64/64, Browser-Test Handy + Desktop, Admin- und Vorstandssicht)
 - [ ] Phase 6 Dashboard (Karte + Top 5)
 - [ ] Phase 7 E-Mail-Erinnerung (Mo 7:00)
 - [ ] Phase 7b Änderungsprotokoll-Seite + PWA
@@ -68,6 +68,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `public/` – Frontend ohne Build: Seiten `login`, `passwort`, `index`, `boxen`, `box` (`?neu` oder `?id=`), `profil`, `benutzer`, `datenschutz` (Platzhalter); `js/core.js` = gemeinsame Funktionen (`anmeldungPruefen`, `rahmen`, `api`, `fehlertext`, `faelligkeit`, `datum`, `adresse`)
 - Boxen werden direkt aus dem Browser per Supabase gelesen/geschrieben (RLS + Guard-Trigger schützen). Vorstand: Code und Zuständigkeit im Formular gesperrt und nicht mitgesendet.
 - Box-Liste: Filter stehen in der Adresszeile (`?faellig=…&person=…`), bleiben beim Zurückgehen erhalten. Eingezogene Boxen werden ausgeblendet (Archiv kommt in 7e).
+- Box-Seite (`?id=`): oben Leerungen + Notizen (`js/box-aktivitaet.js`), darunter „Angaben zur Box“. Offene Probleme stehen auch im Seitenkopf.
 - Neue Box: Code-Vorschlag `BOX-###` (höchste Nummer + 1). Adresse geändert und nicht gesucht → beim Speichern automatisch suchen.
 - ACHTUNG Supabase: Bei Mehrfach-Insert werden fehlende Felder `null` statt Standardwert → immer alle Pflichtfelder mitsenden.
 - Bibliotheken kommen aus node_modules unter `/vendor/...` (kein CDN, keine Google Fonts → DSGVO)
@@ -88,6 +89,8 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - View `boxes_overview` (security_invoker): `next_due_at`, `due_status` (`ueberfaellig` | `diese_woche` | `spaeter` | `eingezogen`), `open_problems`. Ändern sich Spalten von `boxes`, View neu anlegen.
 - Bei jeder neuen Tabelle: RLS an, `revoke all ... from anon`, `revoke truncate ... from authenticated`, ggf. Audit-Trigger.
 - Deaktivierte Benutzer (`profiles.active = false`) sehen nichts mehr.
+- Leerungen: höchstens eine pro Box und Tag (Unique-Index → 23505), Datum nicht in der Zukunft / nicht vor `placed_at` (Trigger `emptyings_check` → 23514), Vorstand nur bei aktiven Boxen. `emptied_by` bzw. `author_id` setzt bei Nicht-Admins immer die Datenbank.
+- Zurücknehmen: Zuständiger darf eigene Leerung/Notiz 24 h nach dem Eintragen (`created_at`) löschen, Admin immer.
 
 ## Notizen
 - Standard-Port ist 3100, weil Port 3000 auf diesem PC von einer anderen App belegt ist.

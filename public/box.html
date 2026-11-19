@@ -17,12 +17,59 @@
         <h1 id="titel">Box</h1>
         <p id="untertitel"></p>
       </div>
-      <span class="faellig" id="status" hidden></span>
+      <div class="kopfstatus">
+        <span class="faellig" id="status" hidden></span>
+        <a class="problem" id="problemStatus" href="#notizen" hidden></a>
+      </div>
     </div>
 
     <div id="meldung" hidden></div>
     <p class="meldung info" id="nurLesen" hidden>Nur der Admin oder die zuständige Person kann diese Box bearbeiten.</p>
 
+    <section class="tafel" id="leerungen" aria-labelledby="leerungenTitel" hidden>
+      <h2 id="leerungenTitel">Leerungen</h2>
+      <div id="leerenBereich" hidden>
+        <button class="knopf breit gross" type="button" id="jetztGeleert">Jetzt geleert</button>
+        <details class="leeren-mehr" id="leerenMehr">
+          <summary>Anderes Datum oder Anmerkung</summary>
+          <div class="raster-2">
+            <div class="feld">
+              <label for="leerDatum">Geleert am</label>
+              <input id="leerDatum" type="date">
+            </div>
+            <div class="feld">
+              <label for="leerNotiz">Anmerkung <small>(freiwillig)</small></label>
+              <input id="leerNotiz" type="text" maxlength="500">
+            </div>
+          </div>
+          <button class="knopf zweit" type="button" id="geleertAm">Leerung eintragen</button>
+        </details>
+      </div>
+      <div id="leerMeldung" hidden></div>
+      <ol class="verlauf" id="verlauf"></ol>
+      <p class="leer" id="verlaufLeer" hidden>Noch keine Leerung eingetragen.</p>
+      <button class="textknopf" type="button" id="verlaufAlle" hidden>Alle Leerungen anzeigen</button>
+    </section>
+
+    <section class="tafel" id="notizen" aria-labelledby="notizenTitel" hidden>
+      <h2 id="notizenTitel">Notizen und Probleme</h2>
+      <form id="notizForm" novalidate hidden>
+        <div class="feld">
+          <label for="notizText">Neue Notiz</label>
+          <textarea id="notizText" rows="3" maxlength="2000"></textarea>
+        </div>
+        <label class="schalter">
+          <input type="checkbox" id="notizProblem">
+          <span>Das ist ein Problem <small>(z. B. Box beschädigt, Laden will die Box zurückgeben)</small></span>
+        </label>
+        <button class="knopf zweit" type="submit" id="notizSpeichern">Notiz speichern</button>
+      </form>
+      <div id="notizMeldung" hidden></div>
+      <ul class="notizliste" id="notizliste"></ul>
+      <p class="leer" id="notizenLeer" hidden>Noch keine Notizen.</p>
+    </section>
+
+    <h2 class="formular-titel" id="formularTitel" hidden>Angaben zur Box</h2>
     <form id="formular" novalidate>
       <fieldset class="tafel" id="fsStandort">
         <legend>Standort</legend>

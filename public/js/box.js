@@ -1,4 +1,5 @@
 import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, faelligkeit, adresse } from './core.js';
+import { aktivitaetStarten } from './box-aktivitaet.js';
 
 const params = new URLSearchParams(location.search);
 const istNeu = params.has('neu');
@@ -31,6 +32,7 @@ if (params.get('gespeichert')) {
 // ---------- Daten laden ----------
 
 const { data: personen } = await sb.from('profiles').select('id, full_name, active').order('full_name');
+const namen = new Map((personen || []).map((p) => [p.id, p.full_name || '(ohne Namen)']));
 for (const p of personen || []) {
   if (p.active) $('#assigned_to').append(el('option', { value: p.id }, p.full_name || '(ohne Namen)'));
 }
@@ -49,6 +51,24 @@ if (boxId) {
 const darfBearbeiten = istAdmin || (daten && daten.assigned_to === profil.id);
 
 // ---------- Formular füllen ----------
+
+function zeigeStatus() {
+  const f = faelligkeit(daten);
+  $('#status').hidden = false;
+  $('#status').className = `faellig gross ${f.klasse}`;
+  $('#status').textContent = daten.last_emptied_at ? f.lang : `${f.lang} (noch nie geleert)`;
+  const p = daten.open_problems;
+  $('#problemStatus').hidden = !p;
+  $('#problemStatus').textContent = p === 1 ? '1 offenes Problem' : `${p} offene Probleme`;
+}
+
+async function statusNeuLaden() {
+  const { data } = await sb.from('boxes_overview').select('*').eq('id', boxId).maybeSingle();
+  if (data) {
+    Object.assign(daten, data);
+    zeigeStatus();
+  }
+}
 
 function heute() {
   const d = new Date();
@@ -73,10 +93,7 @@ if (istNeu) {
   document.title = `${daten.title} – QutîyaXeri`;
   $('#titel').textContent = daten.title;
   $('#untertitel').textContent = `${daten.code}, ${adresse(daten)}`;
-  const f = faelligkeit(daten);
-  $('#status').hidden = false;
-  $('#status').className = `faellig gross ${f.klasse}`;
-  $('#status').textContent = daten.last_emptied_at ? f.lang : `${f.lang} (noch nie geleert)`;
+  zeigeStatus();
 
   for (const name of FELDER) {
     const feld = $(`#${name}`);
@@ -101,6 +118,13 @@ if (!darfBearbeiten) {
   $('#code').disabled = true;
   $('#assigned_to').disabled = true;
   $('#zustaendigHinweis').textContent = 'Nur der Admin kann die Zuständigkeit ändern.';
+}
+
+// ---------- Leerungen und Notizen ----------
+
+if (!istNeu) {
+  aktivitaetStarten({ box: daten, profil, darfBearbeiten, namen, statusNeuLaden })
+    .catch((err) => meldung(box, 'fehler', fehlertext(err)));
 }
 
 // ---------- Karte ----------

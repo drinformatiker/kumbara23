@@ -419,3 +419,48 @@ legend { font-size: 1.15rem; font-weight: 700; padding: 0 6px; margin-left: -6px
 .treffer.gewaehlt { border-color: var(--petrol); background: var(--petrol-hell); }
 
 .formular-fuss { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+/* ---------- Leerungen und Notizen (Box-Seite) ---------- */
+
+.knopf.gross { min-height: 60px; font-size: 1.15rem; }
+.textknopf.klein { font-size: 0.95rem; padding: 4px 0; }
+
+.leeren-mehr { margin: 12px 0 4px; }
+.leeren-mehr summary {
+  cursor: pointer; padding: 10px 0; color: var(--petrol); font-weight: 700;
+  list-style-position: inside;
+}
+.leeren-mehr[open] { padding-bottom: 8px; }
+#leerMeldung, #notizMeldung { margin-top: 12px; }
+
+.verlauf { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--linie); }
+.verlauf > li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.verlauf-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.verlauf-datum { font-weight: 700; }
+.verlauf-wer, .notiz-wer { color: var(--leise); font-size: 0.95rem; }
+.verlauf-notiz { font-size: 0.95rem; overflow-wrap: anywhere; }
+#verlaufLeer { margin: 16px 0 0; }
+
+#notizForm { margin-bottom: 8px; }
+#notizForm .schalter { margin-bottom: 12px; align-items: flex-start; }
+#notizForm .schalter input { margin-top: 2px; flex: none; }
+#notizForm .schalter small { color: var(--leise); }
+
+.notizliste { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--linie); }
+.notiz { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.notiz.offen { border-left: 4px solid var(--rot); padding-left: 16px; background: var(--rot-hell); margin: 0 -20px; padding-right: 20px; }
+.notiz.erledigt .notiz-text { color: var(--leise); }
+.notiz-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.notiz-aktionen { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.notiz-aktionen:empty { display: none; }
+.erledigt-marke { font-size: 0.9rem; font-weight: 700; color: var(--gruen); }
+.erledigt-marke::before { content: "✓ "; }
+
+.formular-titel { margin: 28px 0 12px; }
+.knopf.erledigt, .knopf.erledigt:disabled { background: var(--gruen-hell); color: var(--gruen); border: 1.5px solid var(--gruen); opacity: 1; cursor: default; }
+.knopf.erledigt::before { content: "✓"; }
+.kopfstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+a.problem { text-decoration: underline; text-underline-offset: 3px; }
+#notizForm .schalter span { line-height: 1.4; }
+.verlauf > li:last-child, .notiz:last-child { border-bottom: 0; padding-bottom: 0; }
+@media (min-width: 640px) { #jetztGeleert { width: auto; min-width: 320px; } }
