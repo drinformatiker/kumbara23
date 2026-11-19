@@ -56,7 +56,7 @@ Unser Verein hat 30–100 Spendenboxen bei Vereinsmitgliedern zu Hause und in L�
 - Das Protokoll ist nicht änderbar und nicht löschbar über die App.
 
 ## PWA (App aufs Handy)
-- `manifest.json` mit Name „Spendenboxen“, Icon, Theme-Farbe; Service Worker für schnelles Laden.
+- `manifest.json` mit Name „QutîyaXeri“, Icon, Theme-Farbe; Service Worker für schnelles Laden.
 - „Zum Startbildschirm hinzufügen“ auf Android und iPhone testen.
 - Alle Seiten zuerst fürs Handy gestalten (große Buttons, „Jetzt geleert“ gut erreichbar).
 

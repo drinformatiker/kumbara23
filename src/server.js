@@ -72,5 +72,5 @@ app.listen(PORT, (err) => {
     );
     process.exit(1);
   }
-  console.log(`Spendenboxen läuft auf http://localhost:${PORT}`);
+  console.log(`QutîyaXeri läuft auf http://localhost:${PORT}`);
 });

@@ -1,8 +1,8 @@
 {
-  "name": "spendenboxen",
+  "name": "qutiyaxeri",
   "version": "0.1.0",
   "private": true,
-  "description": "Spendenboxen des Vereins verwalten: Karte, Leerungen, Erinnerungen",
+  "description": "QutîyaXeri – Spendenboxen des Vereins verwalten: Karte, Leerungen, Erinnerungen",
   "main": "src/server.js",
   "type": "commonjs",
   "engines": {

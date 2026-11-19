@@ -1,7 +1,9 @@
-# Spendenbox-App – Projektstand
+# QutîyaXeri – Projektstand
 
 Web-App für unseren gemeinnützigen Verein: Spendenboxen (bei Mitgliedern zu Hause und in Läden) auf einer Karte verwalten, Leerungen planen, Vorstand per E-Mail erinnern.
 Ausführlicher Auftrag: siehe `PLAN.md`.
+
+**Name:** In der Oberfläche heißt die App **QutîyaXeri** (mit î). Für alles Technische (Paket, Supabase-Projekt, Dateinamen, Datenbank, Domains) nur ASCII-Kleinbuchstaben: **`qutiyaxeri`**. „Spendenbox“ bleibt als normales Wort für die Boxen selbst.
 
 ## Stack
 - Node.js + Express, Frontend HTML/CSS/JS, Oberfläche auf Deutsch
@@ -28,7 +30,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 
 ## Stand
 - [x] Phase 1 Grundgerüst (Express 5, statisches Frontend in `public/`, `/api/health`)
-- [x] Phase 2 Supabase + RLS (Projekt `spendenboxen`, ref `<projekt-ref>`, Free-Plan; 16 Rechte-Tests per SQL bestanden, Security-Advisor ohne Befund)
+- [x] Phase 2 Supabase + RLS (angelegt als `spendenboxen`, Umbenennung in `qutiyaxeri` im Dashboard durch Nutzer, Free-Plan; 16 Rechte-Tests per SQL bestanden, Security-Advisor ohne Befund)
   - erster Admin angelegt (19.11.2026), Sign-up im Dashboard ausgeschaltet (per Test bestätigt)
   - Windows: PowerShell blockiert `npm` (Execution Policy) → `npm.cmd ...` benutzen
 - [x] Phase 3 Login + Rollen (Login, Passwort vergessen, Pflicht-Passwortwechsel, Profil, Benutzerverwaltung für Admin; `npm run test:rechte` 30/30 bestanden, Browser-Test Handy + Desktop)

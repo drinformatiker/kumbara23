@@ -153,7 +153,7 @@ export function rahmen(profil, aktiv) {
   );
 
   const kopf = el('header', { class: 'kopf' },
-    el('a', { class: 'marke', href: '/' }, el('span', { class: 'schlitz', 'aria-hidden': 'true' }), 'Spendenboxen'),
+    el('a', { class: 'marke', href: '/' }, el('span', { class: 'schlitz', 'aria-hidden': 'true' }), 'QutîyaXeri'),
     nav,
     el('div', { class: 'wer' },
       el('strong', {}, profil.full_name || profil.email),
