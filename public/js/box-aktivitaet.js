@@ -257,4 +257,5 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
   }
 
   await Promise.all([leerungenLaden(), notizenLaden()]);
+  if (location.hash === '#notizen') $('#notizen').scrollIntoView();
 }

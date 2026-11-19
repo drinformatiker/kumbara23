@@ -32,6 +32,7 @@
   --rot: #b42318;
   --rot-hell: #fdecea;
   --orange: #b54708;
+  --bernstein: #f2a516; /* Punkte auf Karte/Liste, deutlich anders als Rot */
   --gruen: #2e7d32;
   --gruen-hell: #e7f4e8;
 
@@ -324,7 +325,7 @@ form .schalter { margin-bottom: 20px; }
 /* Ampelfarben: immer zusammen mit Text, nie Farbe allein */
 .ampel { width: 12px; height: 12px; border-radius: 50%; flex: none; margin-top: 6px; }
 .ampel.rot { background: var(--rot); }
-.ampel.orange { background: var(--orange); }
+.ampel.orange { background: var(--bernstein); }
 .ampel.gruen { background: var(--gruen); }
 .ampel.grau { background: #9aa8a3; }
 
@@ -484,3 +485,79 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 .vorschlag-info { font-size: 0.9rem; color: var(--leise); }
 .vorschlaege .vorschlag-leer { cursor: default; color: var(--leise); }
 .vorschlaege .vorschlag-leer:hover { background: none; }
+
+/* ---------- Übersicht (Dashboard) ---------- */
+
+.zaehler {
+  list-style: none; margin: 0 0 20px; padding: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius-gross);
+}
+.zaehler li + li { border-left: 1px solid var(--linie); }
+.zaehl {
+  display: grid; gap: 2px; padding: 12px 14px; min-height: 64px;
+  color: var(--tinte); text-decoration: none; border-top: 4px solid transparent;
+}
+.zaehler li:first-child .zaehl { border-top-left-radius: var(--radius-gross); }
+.zaehler li:last-child .zaehl { border-top-right-radius: var(--radius-gross); }
+.zaehl:hover { background: var(--papier); color: var(--tinte); }
+.zaehl.rot { border-top-color: var(--rot); }
+.zaehl.orange { border-top-color: var(--orange); }
+.zaehl.gruen { border-top-color: var(--gruen); }
+.zaehl-zahl { font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
+.zaehl.rot .zaehl-zahl { color: var(--rot); }
+.zaehl.orange .zaehl-zahl { color: var(--orange); }
+.zaehl.gruen .zaehl-zahl { color: var(--gruen); }
+.zaehl.null .zaehl-zahl { color: var(--leise); }
+.zaehl-text { font-size: 0.95rem; color: var(--leise); }
+
+.dashboard { display: grid; gap: 0 20px; }
+.dashboard .tafel { min-width: 0; }
+@media (min-width: 900px) {
+  .dashboard { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); align-items: start; }
+  .dashboard-karte { grid-column: 1; grid-row: 1 / span 2; }
+  .dashboard-naechste { grid-column: 2; grid-row: 1; }
+  .dashboard-probleme { grid-column: 2; grid-row: 2; }
+}
+
+.tafel-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+.tafel-kopf h2 { margin: 0; }
+.schalter.klein { min-height: 40px; font-size: 0.95rem; gap: 8px; }
+.schalter.klein input { width: 20px; height: 20px; }
+
+.naechste { list-style: none; margin: 8px 0 8px; padding: 0; }
+.naechste-zeile { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--linie); }
+.naechste-haupt { display: grid; gap: 2px; min-width: 0; }
+.naechste-titel { font-weight: 700; color: var(--tinte); }
+.naechste-info { color: var(--leise); font-size: 0.95rem; overflow-wrap: anywhere; }
+.route { font-size: 0.95rem; justify-self: start; padding: 6px 0 0; }
+.route::after { content: " ↗"; text-decoration: none; display: inline-block; margin-left: 2px; }
+
+.karte.gross { height: 360px; }
+@media (min-width: 900px) { .karte.gross { height: 560px; } }
+
+.kartenpunkt-icon { background: none; border: 0; }
+.kartenpunkt {
+  display: block; width: 22px; height: 22px; margin: 2px; border-radius: 50%;
+  border: 3px solid #fff; box-shadow: 0 1px 4px rgba(23, 48, 44, 0.45);
+}
+.kartenpunkt.rot { background: var(--rot); }
+.kartenpunkt.orange { background: var(--bernstein); }
+.kartenpunkt.gruen { background: var(--gruen); }
+.kartenpunkt.mit-problem { outline: 3px solid var(--messing); outline-offset: 0; }
+
+.kartenpopup { display: grid; gap: 3px; font: 0.95rem/1.4 var(--schrift); min-width: 200px; }
+.kartenpopup .route { padding-top: 4px; }
+.leaflet-popup-content { margin: 12px 14px; }
+
+.legende { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.95rem; }
+.legende li { display: flex; align-items: center; gap: 8px; }
+.legende .ampel { margin-top: 0; }
+#ohnePosition { margin: 8px 0 0; }
+
+.problemliste { list-style: none; margin: 0; padding: 0; }
+.problemliste li { display: grid; gap: 2px; padding: 12px 0 12px 14px; border-left: 4px solid var(--rot); margin-bottom: 10px; background: var(--rot-hell); border-radius: 0 var(--radius-klein) var(--radius-klein) 0; padding-right: 12px; }
+.problemliste .notiz-text { margin: 2px 0; }
+.ampel.ring { background: #fff; border: 3px solid var(--messing); width: 14px; height: 14px; }
+.naechste-zeile:last-child { border-bottom: 0; }
+.schalter.klein span { white-space: nowrap; }

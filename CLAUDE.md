@@ -37,7 +37,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
   - offen (manuell): Supabase → Authentication → URL Configuration: `http://localhost:3100/passwort` als Redirect-URL eintragen (später auch die Hostinger-Adresse), sonst führt der „Passwort vergessen“-Link ins Leere. Supabase-Standard-Mailversand ist stark begrenzt → später eigenes SMTP in Supabase eintragen.
 - [x] Phase 4 Boxen verwalten (Liste mit Suche/Filter/Sortierung, Anlegen/Bearbeiten, Karte mit verschiebbarem Pin, Adresssuche über Server-Proxy, Zuweisung; `npm run test:rechte` 45/45, Browser-Test Handy + Desktop)
 - [x] Phase 5 Leerungen + Notizen („Jetzt geleert“, anderes Datum + Anmerkung, Historie, Rückgängig 24 h, Notizen mit Haken „Problem“, erledigt/wieder öffnen; `npm run test:rechte` 64/64, Browser-Test Handy + Desktop, Admin- und Vorstandssicht)
-- [ ] Phase 6 Dashboard (Karte + Top 5)
+- [x] Phase 6 Dashboard (Zähler überfällig/diese Woche/in Ordnung → Box-Liste gefiltert, nächste 5 Leerungen mit „Nur meine“ und Google-Maps-Link, Karte aller aktiven Boxen in Ampelfarben + goldener Ring bei Problem, offene Probleme: Admin alle, Vorstand eigene; `npm run test:rechte` 70/70, Browser-Test Handy + Desktop)
 - [ ] Phase 7 E-Mail-Erinnerung (Mo 7:00)
 - [ ] Phase 7b Änderungsprotokoll-Seite + PWA
 - [ ] Phase 7c Optional: QR-Code-Druckseite
@@ -68,6 +68,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `public/` – Frontend ohne Build: Seiten `login`, `passwort`, `index`, `boxen`, `box` (`?neu` oder `?id=`), `profil`, `benutzer`, `datenschutz` (Platzhalter); `js/core.js` = gemeinsame Funktionen (`anmeldungPruefen`, `rahmen`, `api`, `fehlertext`, `faelligkeit`, `datum`, `adresse`)
 - Boxen werden direkt aus dem Browser per Supabase gelesen/geschrieben (RLS + Guard-Trigger schützen). Vorstand: Code und Zuständigkeit im Formular gesperrt und nicht mitgesendet.
 - Box-Liste: Filter stehen in der Adresszeile (`?faellig=…&person=…`), bleiben beim Zurückgehen erhalten. Eingezogene Boxen werden ausgeblendet (Archiv kommt in 7e).
+- Übersicht (`index` + `js/start.js`): Handy = Zähler, nächste Leerungen, Karte, Probleme untereinander; ab 900px Karte links, Liste + Probleme rechts. Kartenpunkte `.kartenpunkt` (divIcon), Orange auf Karte/Punkten = `--bernstein` (#f2a516), weil `--orange` neben Rot kaum zu unterscheiden ist; Text bleibt `--orange` (Kontrast).
 - Box-Seite (`?id=`): oben Leerungen + Notizen (`js/box-aktivitaet.js`), darunter „Angaben zur Box“. Offene Probleme stehen auch im Seitenkopf.
 - Adresse: Reihenfolge PLZ → Ort → Straße. 5 Ziffern PLZ → Ort wird ausgefüllt, Karte springt hin; Beim Tippen der Straße Vorschlagsliste (ab 3 Zeichen, Pfeiltasten/Enter/Esc); Vorschlag mit Hausnummer setzt PLZ, Ort und Pin direkt, nur Straße → Hausnummer ergänzen. Straße/Ort verlassen (change) → automatische Kartensuche.
 - Kein Feld „Gastgeber oder Laden“ mehr (Name der Box + Art des Standorts reichen); `host_name` ist in der DB optional und bleibt leer.

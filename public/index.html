@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1f5c55">
   <title>Übersicht – QutîyaXeri</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -12,19 +13,55 @@
     <div class="seitenkopf">
       <div>
         <h1 id="gruss">Hallo</h1>
-        <p>Hier erscheinen bald die Karte und die nächsten fälligen Leerungen.</p>
+        <p id="zusammenfassung"></p>
       </div>
     </div>
 
-    <section class="tafel">
-      <h2>Bisher eingerichtet</h2>
-      <p>Anmeldung, Profil und die <a href="/boxen">Boxen-Liste</a> mit Anlegen und Bearbeiten funktionieren.</p>
-      <p id="adminHinweis" hidden>Als Admin legst du unter <a href="/benutzer">Benutzer</a> die Konten für den Vorstand an.</p>
+    <div id="meldung" hidden></div>
+
+    <ul class="zaehler" id="zaehler" aria-label="Boxen nach Fälligkeit" hidden></ul>
+
+    <section class="tafel leer-start" id="ohneBoxen" hidden>
+      <h2>Noch keine Boxen</h2>
+      <p id="ohneBoxenText"></p>
     </section>
+
+    <div class="dashboard" id="dashboard" hidden>
+      <section class="tafel dashboard-naechste" aria-labelledby="naechsteTitel">
+        <div class="tafel-kopf">
+          <h2 id="naechsteTitel">Nächste Leerungen</h2>
+          <label class="schalter klein" id="nurMeineSchalter">
+            <input type="checkbox" id="nurMeine">
+            <span>Nur meine</span>
+          </label>
+        </div>
+        <ol class="naechste" id="naechste"></ol>
+        <p class="leer" id="naechsteLeer" hidden></p>
+        <a class="textknopf" href="/boxen">Alle Boxen anzeigen</a>
+      </section>
+
+      <section class="tafel dashboard-karte" aria-labelledby="karteTitel">
+        <h2 id="karteTitel">Karte</h2>
+        <div class="karte gross" id="karte" role="region" aria-label="Karte aller aktiven Boxen. Die Liste der nächsten Leerungen enthält dieselben Angaben als Text."></div>
+        <ul class="legende" aria-label="Farben auf der Karte">
+          <li><span class="ampel rot" aria-hidden="true"></span>Überfällig</li>
+          <li><span class="ampel orange" aria-hidden="true"></span>Diese Woche fällig</li>
+          <li><span class="ampel gruen" aria-hidden="true"></span>In Ordnung</li>
+          <li><span class="ampel ring" aria-hidden="true"></span>Goldener Ring: offenes Problem</li>
+        </ul>
+        <p class="hinweis-klein" id="ohnePosition" hidden></p>
+      </section>
+
+      <section class="tafel dashboard-probleme" id="probleme" aria-labelledby="problemeTitel" hidden>
+        <h2 id="problemeTitel">Offene Probleme</h2>
+        <ul class="problemliste" id="problemliste"></ul>
+      </section>
+    </div>
   </main>
 
   <script src="/config.js"></script>
   <script src="/vendor/supabase/supabase.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
   <script type="module" src="/js/start.js"></script>
 </body>
 </html>

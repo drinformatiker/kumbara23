@@ -251,6 +251,11 @@ async function main() {
     const { data: mitProblem } = await vorstandAktiv.c.from('boxes_overview').select('open_problems').eq('id', eigeneBox.id).single();
     pruefe('Offenes Problem erscheint in der Übersicht', mitProblem?.open_problems === 1);
 
+    const { data: dashProbleme, error: dashErr } = await vorstandAktiv.c.from('box_notes')
+      .select('id, text, box_id, boxes!inner(title, assigned_to, status)')
+      .eq('is_problem', true).eq('resolved', false).eq('boxes.status', 'aktiv').eq('box_id', eigeneBox.id);
+    pruefe('Dashboard: offene Probleme mit Box-Namen lesbar', !dashErr && dashProbleme?.length === 1 && dashProbleme[0].boxes?.title === 'Testbox Vorstand', dashErr?.message);
+
     const { error: fremdNotizErr } = await vorstandAktiv.c.from('box_notes').insert({ box_id: fremdeBox.id, text: 'Hallo' });
     pruefe('Vorstand schreibt KEINE Notiz an fremde Box', !!fremdNotizErr, fremdNotizErr?.message);
 
