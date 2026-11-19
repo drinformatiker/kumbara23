@@ -38,7 +38,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - [x] Phase 4 Boxen verwalten (Liste mit Suche/Filter/Sortierung, Anlegen/Bearbeiten, Karte mit verschiebbarem Pin, Adresssuche über Server-Proxy, Zuweisung; `npm run test:rechte` 45/45, Browser-Test Handy + Desktop)
 - [x] Phase 5 Leerungen + Notizen („Jetzt geleert“, anderes Datum + Anmerkung, Historie, Rückgängig 24 h, Notizen mit Haken „Problem“, erledigt/wieder öffnen; `npm run test:rechte` 64/64, Browser-Test Handy + Desktop, Admin- und Vorstandssicht)
 - [x] Phase 6 Dashboard (Zähler überfällig/diese Woche/in Ordnung → Box-Liste gefiltert, nächste 5 Leerungen mit „Nur meine“ und Google-Maps-Link, Karte aller aktiven Boxen in Ampelfarben + goldener Ring bei Problem, offene Probleme: Admin alle, Vorstand eigene; `npm run test:rechte` 70/70, Browser-Test Handy + Desktop)
-- [~] Phase 7 E-Mail-Erinnerung (Mo 7:00): fertig gebaut und mit Probelauf getestet (`npm run test:rechte` 87/87). Offen: SMTP-Daten in .env, dann echter Testversand (`--test-an=`), danach Haken.
+- [~] Phase 7 E-Mail-Erinnerung (Mo 7:00): fertig gebaut und mit Probelauf getestet (`npm run test:rechte` 87/87). Echter Versand (SMTP-Daten in .env, `--test-an=`) erst GANZ AM ENDE nach dem lokalen Test, so mit Nutzer vereinbart. Bis dahin nicht nach SMTP fragen.
 - [ ] Phase 7b Änderungsprotokoll-Seite + PWA
 - [ ] Phase 7c Optional: QR-Code-Druckseite
 - [ ] Phase 7d Datenschutz (Seite, Einwilligung, Anonymisierung, Export)
