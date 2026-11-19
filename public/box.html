@@ -113,7 +113,11 @@
           </div>
           <div class="feld feld-strasse">
             <label for="street">Straße und Hausnummer</label>
-            <input id="street" type="text" maxlength="120" autocomplete="off" required>
+            <div class="vorschlag-feld">
+              <input id="street" type="text" maxlength="120" autocomplete="off" required
+                role="combobox" aria-autocomplete="list" aria-controls="vorschlaege" aria-expanded="false">
+              <ul class="vorschlaege" id="vorschlaege" role="listbox" aria-label="Adressvorschläge" hidden></ul>
+            </div>
           </div>
         </div>
         <p class="kartenhinweis plz-hinweis" id="plzHinweis" aria-live="polite" hidden></p>

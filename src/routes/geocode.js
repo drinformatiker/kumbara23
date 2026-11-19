@@ -87,6 +87,92 @@ router.get('/plz', async (req, res, next) => {
   }
 });
 
+// Vorschläge beim Tippen: GET /api/geocode/vorschlag?q=Hohe Str&ort=Köln&plz=50667&lat=..&lng=..
+// Nominatim verbietet Suche-beim-Tippen → dafür Photon (komoot, ebenfalls OpenStreetMap-Daten).
+const PHOTON = 'https://photon.komoot.io/api/';
+const vorschlagCache = new Map();
+let photonKette = Promise.resolve();
+let photonLetzte = 0;
+
+function photonGedrosselt(fn) {
+  const lauf = photonKette.then(async () => {
+    const warten = photonLetzte + 250 - Date.now();
+    if (warten > 0) await new Promise((r) => setTimeout(r, warten));
+    photonLetzte = Date.now();
+    return fn();
+  });
+  photonKette = lauf.catch(() => {});
+  return lauf;
+}
+
+router.get('/vorschlag', async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 120);
+    const ort = String(req.query.ort || '').trim().slice(0, 80);
+    const plz = String(req.query.plz || '').trim();
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (q.length < 3) return res.json({ vorschlaege: [] });
+
+    const schluessel = [q, ort, plz].join('|').toLowerCase();
+    if (vorschlagCache.has(schluessel)) return res.json({ vorschlaege: vorschlagCache.get(schluessel) });
+
+    const url = new URL(PHOTON);
+    const params = new URLSearchParams({ q: ort ? `${q} ${ort}` : q, lang: 'de', limit: '15' });
+    params.append('layer', 'house');
+    params.append('layer', 'street');
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      params.set('lat', String(lat));
+      params.set('lon', String(lng));
+    }
+    url.search = params;
+
+    const antwort = await photonGedrosselt(() =>
+      fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(5000) })
+    );
+    if (!antwort.ok) return res.status(502).json({ fehler: 'Keine Vorschläge verfügbar.' });
+    const daten = await antwort.json();
+
+    // Nur Vorschläge, die die getippten Wörter enthalten (Photon sucht sehr unscharf)
+    const norm = (t) => t.toLowerCase().replace(/ß/g, 'ss').replace(/str\.?(?=\s|$)/g, 'strasse');
+    const woerter = norm(q).split(/[\s,.-]+/).filter((w) => w.length >= 2 && !/^\d/.test(w) && w !== 'strasse');
+
+    const liste = [];
+    for (const f of daten?.features || []) {
+      const p = f.properties || {};
+      const [lon, la] = f.geometry?.coordinates || [];
+      if (p.countrycode !== 'DE' || !Number.isFinite(la) || !Number.isFinite(lon)) continue;
+      const stadt = p.city || p.town || p.village || p.county || '';
+      if (ort && stadt && stadt.toLowerCase() !== ort.toLowerCase()) continue;
+      let strasse;
+      if (p.type === 'house' && p.street && p.housenumber) strasse = `${p.street} ${p.housenumber}`;
+      else if (p.type === 'street' && p.name) strasse = p.name;
+      else continue;
+      if (!woerter.every((w) => norm(strasse).includes(w))) continue;
+      const v = {
+        strasse,
+        hausnummer: Boolean(p.housenumber),
+        plz: p.postcode || '',
+        ort: stadt,
+        teil: p.district || p.locality || '',
+        lat: la,
+        lng: lon,
+      };
+      if (!liste.some((x) => x.strasse === v.strasse && x.plz === v.plz)) liste.push(v);
+    }
+    // Gleiche PLZ zuerst
+    if (plz) liste.sort((a, b) => Number(b.plz === plz) - Number(a.plz === plz));
+    const vorschlaege = liste.slice(0, 6);
+
+    if (vorschlagCache.size >= CACHE_MAX) vorschlagCache.delete(vorschlagCache.keys().next().value);
+    vorschlagCache.set(schluessel, vorschlaege);
+    res.json({ vorschlaege });
+  } catch (err) {
+    if (err.name === 'TimeoutError') return res.status(504).json({ fehler: 'Keine Vorschläge verfügbar.' });
+    next(err);
+  }
+});
+
 router.get('/', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim().slice(0, 200);

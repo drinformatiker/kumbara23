@@ -197,6 +197,11 @@ async function main() {
     pruefe('PLZ-Suche nur angemeldet', plzOhne.status === 401, `Status ${plzOhne.status}`);
     const plz = await call('/api/geocode/plz?plz=35576', { token: vorstandAktiv.token });
     pruefe('PLZ 35576 ergibt Wetzlar (Stadt, nicht Ortsteil)', plz.status === 200 && plz.json.ort === 'Wetzlar', `Status ${plz.status} ${plz.json.ort || plz.json.fehler || ''}`);
+    const vorOhne = await call('/api/geocode/vorschlag?q=Hohe%20Stra%C3%9Fe');
+    pruefe('Adressvorschläge nur angemeldet', vorOhne.status === 401, `Status ${vorOhne.status}`);
+    const vor = await call('/api/geocode/vorschlag?q=Hohe%20Stra%C3%9Fe%2012&ort=K%C3%B6ln&plz=50667&lat=50.94&lng=6.95', { token: vorstandAktiv.token });
+    const v1 = vor.json.vorschlaege?.[0];
+    pruefe('Vorschlag „Hohe Straße 12“ in 50667 Köln', vor.status === 200 && v1?.strasse === 'Hohe Straße 12' && v1?.plz === '50667' && v1?.hausnummer, v1 ? JSON.stringify(v1) : `Status ${vor.status}`);
     const plzFalsch = await call('/api/geocode/plz?plz=123', { token: vorstandAktiv.token });
     pruefe('Ungültige PLZ wird abgelehnt', plzFalsch.status === 400, `Status ${plzFalsch.status}`);
 

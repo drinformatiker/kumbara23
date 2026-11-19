@@ -247,6 +247,7 @@ $('#suchen').addEventListener('click', async (e) => {
 
 // PLZ eingeben → Ort ausfüllen → Karte dorthin → mit Straße automatisch suchen
 let letztePlz = daten ? daten.zip : '';
+let plzMitte = null; // Mittelpunkt der zuletzt gesuchten PLZ (für bessere Vorschläge)
 const plzHinweis = $('#plzHinweis');
 
 function plzMeldung(text, art = '') {
@@ -264,6 +265,7 @@ async function plzSuchen(plz) {
       plzMeldung('Zu dieser PLZ wurde kein Ort gefunden. Bitte den Ort selbst eintragen.', 'warnung');
       return;
     }
+    plzMitte = { lat, lng };
     $('#city').value = ort;
     $('#orte').replaceChildren(el('option', { value: ort }));
     $('#city').removeAttribute('aria-invalid');
@@ -292,6 +294,115 @@ $('#zip').addEventListener('input', () => {
     plzMeldung('');
   }
 });
+
+// ---------- Vorschläge beim Tippen der Straße ----------
+
+const strasse = $('#street');
+const liste = $('#vorschlaege');
+let vorschlaege = [];
+let markiert = -1;
+let vorschlagNr = 0;
+let vorschlagTimer = null;
+
+function listeSchliessen() {
+  liste.hidden = true;
+  liste.replaceChildren();
+  vorschlaege = [];
+  markiert = -1;
+  strasse.setAttribute('aria-expanded', 'false');
+  strasse.removeAttribute('aria-activedescendant');
+}
+
+function markieren(i) {
+  markiert = i;
+  [...liste.children].forEach((li, n) => li.setAttribute('aria-selected', String(n === i)));
+  if (i >= 0 && liste.children[i]) {
+    strasse.setAttribute('aria-activedescendant', liste.children[i].id);
+    liste.children[i].scrollIntoView({ block: 'nearest' });
+  } else {
+    strasse.removeAttribute('aria-activedescendant');
+  }
+}
+
+function listeZeigen(eintraege) {
+  vorschlaege = eintraege;
+  markiert = -1;
+  if (!eintraege.length) {
+    liste.replaceChildren(el('li', { class: 'vorschlag-leer', role: 'option', 'aria-disabled': 'true' }, 'Keine Vorschläge. Einfach weitertippen.'));
+  } else {
+    liste.replaceChildren(...eintraege.map((v, i) => el('li', {
+      id: `vorschlag-${i}`,
+      role: 'option',
+      'aria-selected': 'false',
+      onmousedown: (e) => { e.preventDefault(); waehle(v); },
+    },
+    el('span', { class: 'vorschlag-haupt' }, v.hausnummer ? v.strasse : `${v.strasse} …`),
+    el('span', { class: 'vorschlag-info' }, [`${v.plz} ${v.ort}`.trim(), v.teil].filter(Boolean).join(', ')),
+    )));
+  }
+  liste.hidden = false;
+  strasse.setAttribute('aria-expanded', 'true');
+}
+
+function waehle(v) {
+  listeSchliessen();
+  if (v.plz) {
+    $('#zip').value = v.plz;
+    letztePlz = v.plz;
+  }
+  if (v.ort) $('#city').value = v.ort;
+  for (const id of ['zip', 'city', 'street']) $(`#${id}`).removeAttribute('aria-invalid');
+  $('#trefferWahl').hidden = true;
+  plzMeldung('');
+
+  if (v.hausnummer) {
+    strasse.value = v.strasse;
+    setzePin(v.lat, v.lng, 18);
+    adresseGeaendert = false;
+    hinweis('Adresse übernommen. Pin verschieben, falls die Position nicht genau stimmt.');
+  } else {
+    // Nur Straße gewählt → Hausnummer ergänzen, dann sucht die Karte beim Verlassen des Felds
+    strasse.value = `${v.strasse} `;
+    adresseGeaendert = true;
+    if (!pin) karte.setView([v.lat, v.lng], 17);
+    hinweis('Jetzt noch die Hausnummer ergänzen.');
+    strasse.focus();
+    strasse.setSelectionRange(strasse.value.length, strasse.value.length);
+  }
+}
+
+async function vorschlaegeHolen() {
+  const q = strasse.value.trim();
+  if (q.length < 3) { listeSchliessen(); return; }
+  const nr = ++vorschlagNr;
+  const mitte = plzMitte || position;
+  const params = new URLSearchParams({ q });
+  if ($('#city').value.trim()) params.set('ort', $('#city').value.trim());
+  if (/^\d{5}$/.test($('#zip').value.trim())) params.set('plz', $('#zip').value.trim());
+  if (mitte) { params.set('lat', mitte.lat.toFixed(4)); params.set('lng', mitte.lng.toFixed(4)); }
+  try {
+    const { vorschlaege: neu } = await api(`/api/geocode/vorschlag?${params}`);
+    if (nr !== vorschlagNr || document.activeElement !== strasse) return;
+    listeZeigen(neu);
+  } catch {
+    if (nr === vorschlagNr) listeSchliessen(); // ohne Vorschläge geht es auch
+  }
+}
+
+if (darfBearbeiten) {
+  strasse.addEventListener('input', () => {
+    clearTimeout(vorschlagTimer);
+    vorschlagTimer = setTimeout(vorschlaegeHolen, 300);
+  });
+  strasse.addEventListener('keydown', (e) => {
+    if (liste.hidden || !vorschlaege.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); markieren((markiert + 1) % vorschlaege.length); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); markieren(markiert <= 0 ? vorschlaege.length - 1 : markiert - 1); }
+    else if (e.key === 'Enter' && markiert >= 0) { e.preventDefault(); waehle(vorschlaege[markiert]); }
+    else if (e.key === 'Escape') { e.preventDefault(); listeSchliessen(); }
+  });
+  strasse.addEventListener('blur', () => setTimeout(listeSchliessen, 150));
+}
 
 // Straße oder Ort fertig eingegeben (Feld verlassen) → automatisch suchen
 for (const name of ['street', 'city']) {

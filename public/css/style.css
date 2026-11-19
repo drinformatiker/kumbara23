@@ -467,3 +467,20 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 #notizForm .schalter span { line-height: 1.4; }
 .verlauf > li:last-child, .notiz:last-child { border-bottom: 0; padding-bottom: 0; }
 @media (min-width: 640px) { #jetztGeleert { width: auto; min-width: 320px; } }
+
+/* Adressvorschläge beim Tippen */
+.vorschlag-feld { position: relative; }
+.vorschlaege {
+  position: absolute; z-index: 1000; left: 0; right: 0; top: calc(100% + 4px);
+  list-style: none; margin: 0; padding: 4px 0;
+  background: var(--flaeche); border: 1.5px solid var(--petrol); border-radius: var(--radius-klein);
+  box-shadow: 0 8px 24px rgba(23, 48, 44, 0.18);
+  max-height: 320px; overflow-y: auto;
+}
+.vorschlaege li { display: grid; gap: 2px; padding: 10px 14px; cursor: pointer; min-height: 48px; }
+.vorschlaege li + li { border-top: 1px solid var(--linie); }
+.vorschlaege li[aria-selected="true"], .vorschlaege li:hover { background: var(--petrol-hell); }
+.vorschlag-haupt { font-weight: 700; }
+.vorschlag-info { font-size: 0.9rem; color: var(--leise); }
+.vorschlaege .vorschlag-leer { cursor: default; color: var(--leise); }
+.vorschlaege .vorschlag-leer:hover { background: none; }
