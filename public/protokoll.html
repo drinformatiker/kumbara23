@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="QutîyaXeri">
+  <title>Änderungsprotokoll – QutîyaXeri</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="inhalt" id="inhalt" hidden>
+    <div class="seitenkopf">
+      <div>
+        <h1>Änderungsprotokoll</h1>
+        <p>Jede Änderung an Boxen, Leerungen, Notizen und Benutzern, mit Person und Zeitpunkt. Einträge lassen sich nicht ändern oder löschen.</p>
+      </div>
+    </div>
+
+    <div id="meldung" hidden></div>
+
+    <form class="filterleiste protokoll-filter" id="filter" role="search">
+      <div class="filter-felder">
+        <div class="feld">
+          <label for="bereich">Bereich</label>
+          <select id="bereich">
+            <option value="">Alle</option>
+            <option value="boxes">Boxen</option>
+            <option value="emptyings">Leerungen</option>
+            <option value="box_notes">Notizen und Probleme</option>
+            <option value="profiles">Benutzer</option>
+          </select>
+        </div>
+        <div class="feld feld-box">
+          <label for="box">Box</label>
+          <select id="box"><option value="">Alle Boxen</option></select>
+        </div>
+        <div class="feld">
+          <label for="person">Wer</label>
+          <select id="person"><option value="">Alle</option><option value="system">System (Skripte)</option></select>
+        </div>
+        <div class="feld">
+          <label for="von">Von</label>
+          <input id="von" type="date">
+        </div>
+        <div class="feld">
+          <label for="bis">Bis</label>
+          <input id="bis" type="date">
+        </div>
+      </div>
+      <button class="textknopf" type="button" id="zuruecksetzen">Filter zurücksetzen</button>
+    </form>
+
+    <ol class="liste protokoll-liste" id="liste" aria-live="polite"></ol>
+    <p class="leer" id="leer" hidden>Keine Einträge für diese Auswahl.</p>
+    <button class="knopf zweit" type="button" id="mehr" hidden>Ältere Einträge laden</button>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/protokoll.js"></script>
+</body>
+</html>

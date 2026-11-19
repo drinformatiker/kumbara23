@@ -265,6 +265,35 @@ async function weiterleitungenFolgen(start) {
   return url;
 }
 
+// Adresse an einer Position: Nominatim, bei Zeitüberschreitung/Ausfall Photon
+async function adresseAnPosition(lat, lng) {
+  try {
+    const rueck = await nominatim(REVERSE, { lat, lon: lng, zoom: '18', addressdetails: '1' });
+    const a = rueck?.address || {};
+    return {
+      strasse: a.road || a.pedestrian || a.footway || a.square || a.place || null,
+      nr: a.house_number || null,
+      plz: a.postcode || null,
+      ort: ORT_FELDER.map((f) => a[f]).find(Boolean) || null,
+    };
+  } catch (err) {
+    if (err.name !== 'TimeoutError' && err.status !== 502) throw err;
+    const url = new URL('https://photon.komoot.io/reverse');
+    url.search = new URLSearchParams({ lat: String(lat), lon: String(lng), lang: 'de', limit: '1' });
+    const antwort = await photonGedrosselt(() =>
+      fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(5000) })
+    );
+    if (!antwort.ok) throw Object.assign(new Error(`Photon ${antwort.status}`), { status: 502 });
+    const p = (await antwort.json())?.features?.[0]?.properties || {};
+    return {
+      strasse: p.street || (p.type === 'street' ? p.name : null) || null,
+      nr: p.housenumber || null,
+      plz: p.postcode || null,
+      ort: p.city || p.town || p.village || null,
+    };
+  }
+}
+
 router.get('/link', async (req, res, next) => {
   try {
     const eingabe = String(req.query.url || '').trim().slice(0, 2000);
@@ -290,13 +319,7 @@ router.get('/link', async (req, res, next) => {
 
     const antwort = { name: ergebnis.name, lat: ergebnis.lat, lng: ergebnis.lng, strasse: null, nr: null, plz: null, ort: null, art: ergebnis.name ? 'laden' : null };
     if (antwort.lat !== null) {
-      const rueck = await nominatim(REVERSE, { lat: antwort.lat, lon: antwort.lng, zoom: '18', addressdetails: '1' });
-      const a = rueck?.address || {};
-      const strasse = a.road || a.pedestrian || a.footway || a.square || a.place || null;
-      antwort.strasse = strasse;
-      antwort.nr = a.house_number || null;
-      antwort.plz = a.postcode || null;
-      antwort.ort = ORT_FELDER.map((f) => a[f]).find(Boolean) || null;
+      Object.assign(antwort, await adresseAnPosition(antwort.lat, antwort.lng));
     }
 
     if (!antwort.name && antwort.lat === null) {

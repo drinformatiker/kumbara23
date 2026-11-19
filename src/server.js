@@ -59,6 +59,14 @@ app.use('/vendor/markercluster', express.static(path.join(ROOT, 'node_modules/le
 app.use('/vendor/supabase', express.static(path.join(ROOT, 'node_modules/@supabase/supabase-js/dist/umd')));
 app.use('/vendor/fonts', express.static(path.join(ROOT, 'node_modules/@fontsource/atkinson-hyperlegible-next/files'), { maxAge: '30d' }));
 
+// PWA: Manifest mit richtigem Typ, Service Worker nie aus dem Browser-Cache
+app.get('/manifest.webmanifest', (req, res) => {
+  res.type('application/manifest+json').sendFile(path.join(ROOT, 'public', 'manifest.webmanifest'));
+});
+app.get('/sw.js', (req, res) => {
+  res.set('Cache-Control', 'no-cache').type('application/javascript').sendFile(path.join(ROOT, 'public', 'sw.js'));
+});
+
 // Frontend
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 

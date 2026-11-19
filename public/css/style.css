@@ -715,3 +715,35 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 .person-daten dt { color: var(--leise); }
 .person-daten dd { margin: 0; overflow-wrap: anywhere; }
 .person.inaktiv .person-zeile .person-name { color: var(--leise); text-decoration: line-through; }
+
+/* ---------- Änderungsprotokoll ---------- */
+
+.protokoll-filter .filter-felder { padding-top: 0; grid-template-columns: 1fr 1fr; }
+.protokoll-filter .feld-box { grid-column: 1 / -1; grid-row: 1; }
+.protokoll-filter .feld { min-width: 0; }
+@media (min-width: 640px) { .protokoll-filter .feld-box { grid-column: auto; grid-row: auto; } }
+@media (min-width: 640px) { .protokoll-filter .filter-felder { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 900px) { .protokoll-filter .filter-felder { grid-template-columns: 1fr 1.6fr 1fr 1fr 1fr; } }
+.protokoll-liste { margin-bottom: 16px; }
+.protokoll-liste > li.protokoll-tag {
+  padding: 10px 16px; font-weight: 700; font-size: 0.95rem; color: var(--leise); background: var(--papier);
+}
+.protokoll-eintrag { display: grid; gap: 4px; border-left: 4px solid transparent; }
+.protokoll-eintrag.aktion-insert { border-left-color: var(--gruen); }
+.protokoll-eintrag.aktion-update { border-left-color: var(--petrol); }
+.protokoll-eintrag.aktion-delete { border-left-color: var(--rot); }
+.protokoll-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.9rem; color: var(--leise); }
+.protokoll-bereich { font-size: 0.82rem; padding: 1px 8px; border-radius: 6px; background: #e8eeeb; color: var(--tinte); }
+.protokoll-satz { margin: 0; overflow-wrap: anywhere; }
+.protokoll-details { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 4px 0 0; font-size: 0.95rem; }
+.protokoll-details dt { color: var(--leise); }
+.protokoll-details dd { margin: 0; overflow-wrap: anywhere; }
+.protokoll-details .alt { color: var(--leise); text-decoration: line-through; text-decoration-color: rgba(74, 95, 90, 0.5); }
+.protokoll-details .pfeil { color: var(--leise); }
+.protokoll-details .neu { font-weight: 700; }
+.protokoll-link { justify-self: start; font-size: 0.95rem; }
+
+/* Verlauf auf der Box-Seite */
+.verlauf-box summary { cursor: pointer; font-weight: 700; font-size: 1.3rem; list-style-position: inside; }
+.verlauf-box[open] summary { margin-bottom: 12px; }
+.verlauf-box .protokoll-liste { margin: 0 0 12px; }

@@ -3,6 +3,11 @@
 const { supabaseUrl, supabaseKey } = window.APP_CONFIG;
 export const sb = window.supabase.createClient(supabaseUrl, supabaseKey);
 
+// App aufs Handy (PWA): Service Worker anmelden
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
 // ---------- Hilfen ----------
 
 export function $(sel, root = document) { return root.querySelector(sel); }
@@ -167,6 +172,7 @@ const ICONS = {
   boxen: 'M4 8h16v12H4zM9 12h6M2.5 8 4 4h16l1.5 4',
   benutzer: 'M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7',
   profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0',
+  protokoll: 'M12 8v4l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4',
   abmelden: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10',
 };
 
@@ -192,6 +198,7 @@ export function rahmen(profil, aktiv) {
     { id: 'start', href: '/', text: 'Übersicht' },
     { id: 'boxen', href: '/boxen', text: 'Boxen' },
     profil.role === 'admin' && { id: 'benutzer', href: '/benutzer', text: 'Benutzer' },
+    profil.role === 'admin' && { id: 'protokoll', href: '/protokoll', text: 'Protokoll' },
     { id: 'profil', href: '/profil', text: 'Profil' },
   ].filter(Boolean);
 

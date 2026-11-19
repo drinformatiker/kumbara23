@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1f5c55">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="QutîyaXeri">
   <title>Box – QutîyaXeri</title>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/style.css">
@@ -182,6 +186,13 @@
         <button class="knopf gefahr-leise" type="button" id="entfernen" hidden>Archivieren oder löschen …</button>
       </div>
     </form>
+    <details class="tafel verlauf-box" id="aenderungsverlauf" hidden>
+      <summary>Änderungsverlauf</summary>
+      <ol class="liste protokoll-liste" id="verlaufListe"></ol>
+      <p class="leer" id="verlaufListeLeer" hidden>Noch keine Einträge.</p>
+      <a id="verlaufLink" href="/protokoll">Alle Einträge im Änderungsprotokoll</a>
+    </details>
+
     <dialog class="dialog" id="dialog" aria-labelledby="dialogTitel"></dialog>
   </main>
 

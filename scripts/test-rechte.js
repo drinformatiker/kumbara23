@@ -296,6 +296,14 @@ async function main() {
     const { data: adminNotizWeg } = await vorstandAktiv.c.from('box_notes').delete().eq('id', adminNotiz?.[0]?.id).select('id');
     pruefe('Vorstand löscht fremde Notiz NICHT', (adminNotizWeg || []).length === 0);
 
+    // ---------- Änderungsprotokoll: Filter nach Box ----------
+    const boxFilter = `and(table_name.eq.boxes,record_id.eq.${eigeneBox.id}),new_data->>box_id.eq.${eigeneBox.id},old_data->>box_id.eq.${eigeneBox.id}`;
+    const { data: boxLogAlle, error: boxLogErr } = await admin.c.from('audit_log').select('table_name').or(boxFilter);
+    const bereiche = new Set((boxLogAlle || []).map((l) => l.table_name));
+    pruefe('Protokoll-Filter „Box“ findet Box, Leerungen und Notizen', !boxLogErr && ['boxes', 'emptyings', 'box_notes'].every((t) => bereiche.has(t)), boxLogErr?.message || [...bereiche].join(', '));
+    const { data: vBoxLog } = await vorstandAktiv.c.from('audit_log').select('id').or(boxFilter);
+    pruefe('Vorstand sieht den Box-Verlauf NICHT', (vBoxLog || []).length === 0);
+
     // ---------- Archiv und Löschen ----------
     const { error: vArchivErr } = await vorstandAktiv.c.from('boxes').update({ status: 'eingezogen' }).eq('id', eigeneBox.id);
     pruefe('Vorstand archiviert KEINE Box', !!vArchivErr, vArchivErr?.message);
@@ -375,10 +383,21 @@ async function main() {
     const falsch = faelle.filter(([t, soll]) => { const r = adresseTeilen(t); return !r || [r.strasse, r.nr, r.plz, r.ort].join('|') !== soll; });
     pruefe('Komplette Adresse wird in Straße, Nr., PLZ, Ort zerlegt', !falsch.length, falsch.map((f) => f[0]).join('; '));
 
+    // App aufs Handy (PWA)
+    const manifest = await fetch(`${BASE}/manifest.webmanifest`);
+    const mJson = await manifest.json().catch(() => ({}));
+    pruefe('Manifest: Name, Start, Symbole', manifest.headers.get('content-type')?.includes('manifest+json') && mJson.name === 'QutîyaXeri' && mJson.display === 'standalone' && mJson.icons?.length === 3);
+    const sw = await fetch(`${BASE}/sw.js`);
+    pruefe('Service Worker wird nicht zwischengespeichert', sw.status === 200 && sw.headers.get('cache-control') === 'no-cache' && sw.headers.get('content-type')?.includes('javascript'));
+    for (const bild of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
+      const r = await fetch(`${BASE}/icons/${bild}`);
+      pruefe(`Symbol ${bild} vorhanden`, r.status === 200 && r.headers.get('content-type') === 'image/png');
+    }
+
     // Seiten
     const cfg = await fetch(`${BASE}/config.js`).then((r) => r.text());
     pruefe('config.js enthält keinen Secret Key', !cfg.includes(SUPABASE_SERVICE_ROLE_KEY) && cfg.includes(SUPABASE_ANON_KEY));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

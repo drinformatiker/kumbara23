@@ -1,6 +1,7 @@
 import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, faelligkeit, adresse, datum } from './core.js';
 import { aktivitaetStarten } from './box-aktivitaet.js';
 import { adresseTeilen, strasseTeilen } from './adresse-teilen.js';
+import { eintragElement } from './protokoll-text.js';
 
 const params = new URLSearchParams(location.search);
 const istNeu = params.has('neu');
@@ -120,6 +121,37 @@ if (!darfBearbeiten) {
   $('#code').disabled = true;
   $('#assigned_to').disabled = true;
   $('#zustaendigHinweis').textContent = 'Nur der Admin kann die Zuständigkeit ändern.';
+}
+
+// ---------- Änderungsverlauf dieser Box (nur Admin, lädt beim Aufklappen) ----------
+
+if (!istNeu && istAdmin) {
+  const verlauf = $('#aenderungsverlauf');
+  verlauf.hidden = false;
+  $('#verlaufLink').href = `/protokoll?box=${boxId}`;
+  let geladen = false;
+  verlauf.addEventListener('toggle', async () => {
+    if (!verlauf.open || geladen) return;
+    geladen = true;
+    const [log, leute] = await Promise.all([
+      sb.from('audit_log')
+        .select('id, table_name, record_id, action, changed_by, changed_at, old_data, new_data')
+        .or(`and(table_name.eq.boxes,record_id.eq.${boxId}),new_data->>box_id.eq.${boxId},old_data->>box_id.eq.${boxId}`)
+        .order('changed_at', { ascending: false })
+        .limit(30),
+      sb.from('profiles').select('id, full_name, email'),
+    ]);
+    if (log.error) {
+      $('#verlaufListeLeer').hidden = false;
+      $('#verlaufListeLeer').textContent = fehlertext(log.error);
+      return;
+    }
+    const personName = new Map((leute.data || []).map((p) => [p.id, p.full_name || p.email]));
+    const namen = { person: (id) => personName.get(id) || 'Gelöschtes Konto', box: (id) => (id === boxId ? daten.title : null) };
+    $('#verlaufListe').replaceChildren(...log.data.map((e) => eintragElement(e, namen, { mitBoxLink: false })));
+    $('#verlaufListeLeer').hidden = log.data.length > 0;
+    $('#verlaufListe').hidden = !log.data.length;
+  });
 }
 
 // ---------- Archivieren, löschen, wieder aktivieren (nur Admin) ----------
