@@ -157,8 +157,8 @@ async function main() {
     const vId = neu.json.id;
     const gestern = new Date(Date.now() - 86400000 * 95).toISOString().slice(0, 10);
     const { data: neueBoxen, error: boxErr } = await admin.c.from('boxes').insert([
-      { code: `TEST-${kennung}-1`, title: 'Testbox Vorstand', host_name: 'Laden A', street: 'Teststr. 1', zip: '12345', city: 'Teststadt', assigned_to: vId, placed_at: gestern },
-      { code: `TEST-${kennung}-2`, title: 'Testbox fremd', host_name: 'Laden B', street: 'Teststr. 2', zip: '12345', city: 'Teststadt', placed_at: gestern },
+      { code: `TEST-${kennung}-1`, title: 'Testbox Vorstand', street: 'Teststr. 1', zip: '12345', city: 'Teststadt', assigned_to: vId, placed_at: gestern },
+      { code: `TEST-${kennung}-2`, title: 'Testbox fremd', street: 'Teststr. 2', zip: '12345', city: 'Teststadt', placed_at: gestern },
     ]).select('id, code');
     pruefe('Admin legt Boxen an', !boxErr && neueBoxen?.length === 2, boxErr?.message);
     const [eigeneBox, fremdeBox] = neueBoxen || [];
@@ -193,6 +193,12 @@ async function main() {
     const geo = await call('/api/geocode?q=Marienplatz%201%2C%2080331%20M%C3%BCnchen', { token: vorstandAktiv.token });
     const m = geo.json.treffer?.[0];
     pruefe('Adresssuche findet Marienplatz München', geo.status === 200 && m && Math.abs(m.lat - 48.137) < 0.01 && Math.abs(m.lng - 11.575) < 0.01, m ? `${m.lat}, ${m.lng}` : `Status ${geo.status} ${geo.json.fehler || ''}`);
+    const plzOhne = await call('/api/geocode/plz?plz=35576');
+    pruefe('PLZ-Suche nur angemeldet', plzOhne.status === 401, `Status ${plzOhne.status}`);
+    const plz = await call('/api/geocode/plz?plz=35576', { token: vorstandAktiv.token });
+    pruefe('PLZ 35576 ergibt Wetzlar (Stadt, nicht Ortsteil)', plz.status === 200 && plz.json.ort === 'Wetzlar', `Status ${plz.status} ${plz.json.ort || plz.json.fehler || ''}`);
+    const plzFalsch = await call('/api/geocode/plz?plz=123', { token: vorstandAktiv.token });
+    pruefe('Ungültige PLZ wird abgelehnt', plzFalsch.status === 400, `Status ${plzFalsch.status}`);
 
     // ---------- Leerungen ----------
     const { data: heuteZeile } = await admin.c.from('boxes_overview').select('today').eq('id', eigeneBox.id).single();

@@ -64,11 +64,13 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `src/auth.js` – `requireUser` (prüft Bearer-Token, lädt Profil, `req.db` = Client im Namen des Nutzers → RLS + Protokoll mit Urheber), `requireAdmin`
 - `src/supabase.js` – `adminClient` (service_role, nur Auth-Verwaltung) und `userClient(token)`
 - `src/routes/admin-users.js` – `POST /api/admin/users`, `PATCH /api/admin/users/:id`, `POST /api/admin/users/:id/startpasswort`; Deaktivieren = Auth-Sperre (ban) + `active=false`
-- `src/routes/geocode.js` – `GET /api/geocode?q=` (nur angemeldet): Proxy zu Nominatim mit User-Agent `qutiyaxeri/0.1` (optional Kontakt über `GEOCODE_CONTACT` in .env), max. 1 Anfrage/s, Cache, nur Deutschland; Adress-Treffer zuerst, Treffer < 60 m zusammengefasst
+- `src/routes/geocode.js` – `GET /api/geocode/plz?plz=` (Ort zur PLZ: PLZ-Mittelpunkt suchen, dann Rückwärtssuche zoom 10, sonst kommt oft nur der Ortsteil) und `GET /api/geocode?q=` (nur angemeldet): Proxy zu Nominatim mit User-Agent `qutiyaxeri/0.1` (optional Kontakt über `GEOCODE_CONTACT` in .env), max. 1 Anfrage/s, Cache, nur Deutschland; Adress-Treffer zuerst, Treffer < 60 m zusammengefasst
 - `public/` – Frontend ohne Build: Seiten `login`, `passwort`, `index`, `boxen`, `box` (`?neu` oder `?id=`), `profil`, `benutzer`, `datenschutz` (Platzhalter); `js/core.js` = gemeinsame Funktionen (`anmeldungPruefen`, `rahmen`, `api`, `fehlertext`, `faelligkeit`, `datum`, `adresse`)
 - Boxen werden direkt aus dem Browser per Supabase gelesen/geschrieben (RLS + Guard-Trigger schützen). Vorstand: Code und Zuständigkeit im Formular gesperrt und nicht mitgesendet.
 - Box-Liste: Filter stehen in der Adresszeile (`?faellig=…&person=…`), bleiben beim Zurückgehen erhalten. Eingezogene Boxen werden ausgeblendet (Archiv kommt in 7e).
 - Box-Seite (`?id=`): oben Leerungen + Notizen (`js/box-aktivitaet.js`), darunter „Angaben zur Box“. Offene Probleme stehen auch im Seitenkopf.
+- Adresse: Reihenfolge PLZ → Ort → Straße. 5 Ziffern PLZ → Ort wird ausgefüllt, Karte springt hin; Straße/Ort verlassen (change) → automatische Kartensuche.
+- Kein Feld „Gastgeber oder Laden“ mehr (Name der Box + Art des Standorts reichen); `host_name` ist in der DB optional und bleibt leer.
 - Neue Box: Code-Vorschlag `BOX-###` (höchste Nummer + 1). Adresse geändert und nicht gesucht → beim Speichern automatisch suchen.
 - ACHTUNG Supabase: Bei Mehrfach-Insert werden fehlende Felder `null` statt Standardwert → immer alle Pflichtfelder mitsenden.
 - Bibliotheken kommen aus node_modules unter `/vendor/...` (kein CDN, keine Google Fonts → DSGVO)

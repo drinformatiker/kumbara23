@@ -38,6 +38,55 @@ function gedrosselt(fn) {
   return lauf;
 }
 
+// Ort zu einer Postleitzahl: GET /api/geocode/plz?plz=80331
+// 1. PLZ-Mittelpunkt suchen, 2. dort auf Stadtebene zurückfragen
+//    (die PLZ-Suche allein liefert oft nur den Ortsteil, z. B. „Hermannstein“ statt „Wetzlar“).
+const REVERSE = 'https://nominatim.openstreetmap.org/reverse';
+const ORT_FELDER = ['city', 'town', 'municipality', 'village', 'hamlet'];
+const plzCache = new Map();
+
+async function nominatim(basis, params) {
+  const url = new URL(basis);
+  url.search = new URLSearchParams({ format: 'jsonv2', 'accept-language': 'de', ...params });
+  const antwort = await gedrosselt(() =>
+    fetch(url, { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(8000) })
+  );
+  if (!antwort.ok) {
+    const err = new Error(`Nominatim ${antwort.status}`);
+    err.status = 502;
+    throw err;
+  }
+  return antwort.json();
+}
+
+router.get('/plz', async (req, res, next) => {
+  try {
+    const plz = String(req.query.plz || '').trim();
+    if (!/^\d{5}$/.test(plz)) return res.status(400).json({ fehler: 'Bitte eine fünfstellige PLZ eingeben.' });
+    if (plzCache.has(plz)) return res.json(plzCache.get(plz));
+
+    const treffer = await nominatim(NOMINATIM, { postalcode: plz, countrycodes: 'de', limit: '1' });
+    const t = Array.isArray(treffer) ? treffer[0] : null;
+    let ergebnis = { ort: null };
+    if (t && Number.isFinite(Number(t.lat))) {
+      const lat = Number(t.lat);
+      const lng = Number(t.lon);
+      const rueck = await nominatim(REVERSE, { lat, lon: lng, zoom: '10', addressdetails: '1' });
+      const adr = rueck?.address || {};
+      ergebnis = { ort: ORT_FELDER.map((f) => adr[f]).find(Boolean) || null, lat, lng };
+    }
+
+    if (plzCache.size >= CACHE_MAX) plzCache.delete(plzCache.keys().next().value);
+    plzCache.set(plz, ergebnis);
+    res.json(ergebnis);
+  } catch (err) {
+    if (err.name === 'TimeoutError' || err.status === 502) {
+      return res.status(502).json({ fehler: 'Die PLZ-Suche antwortet gerade nicht. Bitte den Ort selbst eintragen.' });
+    }
+    next(err);
+  }
+});
+
 router.get('/', async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim().slice(0, 200);

@@ -93,11 +93,7 @@
             </select>
           </div>
           <div class="feld">
-            <label for="host_name">Gastgeber oder Laden</label>
-            <input id="host_name" type="text" maxlength="120" required>
-          </div>
-          <div class="feld">
-            <label for="host_phone">Telefon des Gastgebers <small>(freiwillig)</small></label>
+            <label for="host_phone">Telefon vor Ort <small>(freiwillig)</small></label>
             <input id="host_phone" type="tel" maxlength="40">
           </div>
         </div>
@@ -106,19 +102,21 @@
       <fieldset class="tafel" id="fsAdresse">
         <legend>Adresse und Karte</legend>
         <div class="raster-adresse">
+          <div class="feld">
+            <label for="zip">PLZ</label>
+            <input id="zip" type="text" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" autocomplete="off" required>
+          </div>
+          <div class="feld">
+            <label for="city">Ort</label>
+            <input id="city" type="text" maxlength="80" autocomplete="off" list="orte" required>
+            <datalist id="orte"></datalist>
+          </div>
           <div class="feld feld-strasse">
             <label for="street">Straße und Hausnummer</label>
             <input id="street" type="text" maxlength="120" autocomplete="off" required>
           </div>
-          <div class="feld">
-            <label for="zip">PLZ</label>
-            <input id="zip" type="text" maxlength="10" inputmode="numeric" autocomplete="off" required>
-          </div>
-          <div class="feld">
-            <label for="city">Ort</label>
-            <input id="city" type="text" maxlength="80" autocomplete="off" required>
-          </div>
         </div>
+        <p class="kartenhinweis plz-hinweis" id="plzHinweis" aria-live="polite" hidden></p>
         <button class="knopf zweit" type="button" id="suchen">Adresse auf der Karte suchen</button>
         <div id="trefferWahl" class="trefferwahl" hidden></div>
         <p class="kartenhinweis" id="kartenHinweis" aria-live="polite"></p>

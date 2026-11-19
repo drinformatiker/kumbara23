@@ -15,8 +15,8 @@ $('#inhalt').hidden = false;
 
 const box = $('#meldung');
 const form = $('#formular');
-const FELDER = ['title', 'code', 'location_type', 'host_name', 'host_phone', 'street', 'zip', 'city', 'placed_at', 'interval_months', 'assigned_to', 'notes'];
-const PFLICHT = ['title', 'code', 'host_name', 'street', 'zip', 'city', 'placed_at'];
+const FELDER = ['title', 'code', 'location_type', 'host_phone', 'street', 'zip', 'city', 'placed_at', 'interval_months', 'assigned_to', 'notes'];
+const PFLICHT = ['title', 'code', 'zip', 'city', 'street', 'placed_at'];
 
 // Zurück zur Liste mit den vorherigen Filtern
 if (document.referrer.startsWith(`${location.origin}/boxen`)) {
@@ -84,7 +84,7 @@ async function naechsterCode() {
 if (istNeu) {
   document.title = 'Neue Box – QutîyaXeri';
   $('#titel').textContent = 'Neue Box';
-  $('#untertitel').textContent = 'Pflichtfelder sind Name, Code, Gastgeber und Adresse.';
+  $('#untertitel').textContent = 'Pflichtfelder sind Name, Code und Adresse.';
   $('#code').value = await naechsterCode();
   $('#placed_at').value = heute();
   $('#interval_months').value = '3';
@@ -167,7 +167,7 @@ if (position) {
   hinweis(darfBearbeiten ? 'Stimmt die Position nicht genau? Pin verschieben oder auf die Karte tippen.' : '');
 } else {
   karte.setView([51.16, 10.45], 6);
-  hinweis(istNeu ? 'Nach dem Eintragen der Adresse „Adresse auf der Karte suchen“ tippen.' : 'Diese Box hat noch keine Position und erscheint nicht auf der Karte.', istNeu ? '' : 'warnung');
+  hinweis(istNeu ? 'Mit der PLZ anfangen: Ort und Karte füllen sich dann von selbst.' : 'Diese Box hat noch keine Position und erscheint nicht auf der Karte.', istNeu ? '' : 'warnung');
 }
 setTimeout(() => karte.invalidateSize(), 0);
 
@@ -182,7 +182,7 @@ if (darfBearbeiten) {
 for (const name of ['street', 'zip', 'city']) {
   $(`#${name}`).addEventListener('input', () => {
     adresseGeaendert = true;
-    if (position) hinweis('Adresse geändert. Beim Speichern wird die Position neu gesucht, oder jetzt „Adresse auf der Karte suchen“ tippen.');
+    if (position) hinweis('Adresse geändert. Die Karte sucht neu, sobald du das Feld verlässt (spätestens beim Speichern).');
   });
 }
 
@@ -214,28 +214,91 @@ function zeigeTreffer(treffer) {
   wahl.hidden = false;
 }
 
-$('#suchen').addEventListener('click', async (e) => {
+let suchNr = 0;
+
+// Volle Adresse auf der Karte suchen. still = automatisch ausgelöst (keine Warnung bei fehlender Straße)
+async function adresseSuchen({ still = false } = {}) {
   if (!$('#street').value.trim() || !$('#city').value.trim()) {
-    hinweis('Bitte zuerst Straße und Ort eintragen.', 'warnung');
+    if (!still) hinweis('Bitte zuerst PLZ, Ort und Straße eintragen.', 'warnung');
     return;
   }
-  await beschaeftigt(e.currentTarget, 'Suche …', async () => {
-    try {
-      const treffer = await geocode();
-      if (!treffer.length) {
-        hinweis('Adresse nicht gefunden. Prüfe die Schreibweise oder tippe auf die Karte, um den Pin selbst zu setzen.', 'warnung');
-        $('#trefferWahl').hidden = true;
-        return;
-      }
-      setzePin(treffer[0].lat, treffer[0].lng, 17);
-      adresseGeaendert = false;
-      hinweis('Adresse gefunden. Pin verschieben, falls die Position nicht genau stimmt.');
-      zeigeTreffer(treffer);
-    } catch (err) {
-      hinweis(fehlertext(err), 'warnung');
+  const nr = ++suchNr;
+  hinweis('Suche die Adresse auf der Karte …');
+  try {
+    const treffer = await geocode();
+    if (nr !== suchNr) return; // inzwischen neuere Suche
+    if (!treffer.length) {
+      hinweis('Adresse nicht gefunden. Prüfe die Schreibweise oder tippe auf die Karte, um den Pin selbst zu setzen.', 'warnung');
+      $('#trefferWahl').hidden = true;
+      return;
     }
-  });
+    setzePin(treffer[0].lat, treffer[0].lng, 17);
+    adresseGeaendert = false;
+    hinweis('Adresse gefunden. Pin verschieben, falls die Position nicht genau stimmt.');
+    zeigeTreffer(treffer);
+  } catch (err) {
+    if (nr === suchNr) hinweis(fehlertext(err), 'warnung');
+  }
+}
+
+$('#suchen').addEventListener('click', async (e) => {
+  await beschaeftigt(e.currentTarget, 'Suche …', () => adresseSuchen());
 });
+
+// PLZ eingeben → Ort ausfüllen → Karte dorthin → mit Straße automatisch suchen
+let letztePlz = daten ? daten.zip : '';
+const plzHinweis = $('#plzHinweis');
+
+function plzMeldung(text, art = '') {
+  plzHinweis.hidden = !text;
+  plzHinweis.textContent = text;
+  plzHinweis.className = `kartenhinweis plz-hinweis ${art}`;
+}
+
+async function plzSuchen(plz) {
+  plzMeldung('Suche den Ort zur PLZ …');
+  try {
+    const { ort, lat, lng } = await api(`/api/geocode/plz?plz=${plz}`);
+    if ($('#zip').value.trim() !== plz) return; // PLZ inzwischen geändert
+    if (!ort) {
+      plzMeldung('Zu dieser PLZ wurde kein Ort gefunden. Bitte den Ort selbst eintragen.', 'warnung');
+      return;
+    }
+    $('#city').value = ort;
+    $('#orte').replaceChildren(el('option', { value: ort }));
+    $('#city').removeAttribute('aria-invalid');
+    plzMeldung('');
+    if ($('#street').value.trim()) {
+      await adresseSuchen({ still: true });
+    } else {
+      if (!pin) karte.setView([lat, lng], 14);
+      hinweis('Jetzt Straße und Hausnummer eintragen. Die Karte sucht dann automatisch.');
+      $('#street').focus();
+    }
+  } catch (err) {
+    if ($('#zip').value.trim() === plz) plzMeldung(fehlertext(err), 'warnung');
+  }
+}
+
+$('#zip').addEventListener('input', () => {
+  const feld = $('#zip');
+  const nurZiffern = feld.value.replace(/\D/g, '').slice(0, 5);
+  if (feld.value !== nurZiffern) feld.value = nurZiffern;
+  if (nurZiffern.length === 5 && nurZiffern !== letztePlz) {
+    letztePlz = nurZiffern;
+    plzSuchen(nurZiffern);
+  } else if (nurZiffern.length < 5) {
+    letztePlz = '';
+    plzMeldung('');
+  }
+});
+
+// Straße oder Ort fertig eingegeben (Feld verlassen) → automatisch suchen
+for (const name of ['street', 'city']) {
+  $(`#${name}`).addEventListener('change', () => {
+    if (adresseGeaendert && /^\d{5}$/.test($('#zip').value.trim())) adresseSuchen({ still: true });
+  });
+}
 
 // ---------- Speichern ----------
 
