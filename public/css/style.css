@@ -686,3 +686,32 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 .wahl.gefahr:hover, .wahl.gefahr:focus-visible { border-color: var(--rot); background: var(--rot-hell); }
 .dialog-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 14px; }
 .archiv-link { margin: 20px 0 0; }
+
+/* ---------- Benutzer: Suche + aufklappbare Namensliste ---------- */
+
+.benutzer-suche { margin: 4px 0 12px; }
+.benutzer-suche .hinweis-klein { margin: 8px 2px 0; }
+.benutzerliste > li { padding: 0; }
+.benutzerliste .person { display: block; }
+.person-zeile {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px;
+  padding: 12px 16px; font: inherit; color: var(--tinte); text-align: left;
+  background: none; border: 0; cursor: pointer;
+}
+.person-zeile:hover { background: var(--papier); }
+.benutzerliste > li:first-child .person-zeile { border-radius: var(--radius-gross) var(--radius-gross) 0 0; }
+.benutzerliste > li:last-child .person-zeile[aria-expanded="false"] { border-radius: 0 0 var(--radius-gross) var(--radius-gross); }
+.person-zeile .person-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.person-pfeil {
+  width: 22px; height: 22px; flex: none; fill: none; stroke: var(--leise); stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s ease;
+}
+.person-zeile[aria-expanded="true"] .person-pfeil { transform: rotate(180deg); stroke: var(--petrol); }
+.person-zeile[aria-expanded="true"] { background: #f4f8f6; }
+@media (prefers-reduced-motion: reduce) { .person-pfeil { transition: none; } }
+
+.person-details { display: grid; gap: 12px; padding: 4px 16px 16px; background: #f4f8f6; }
+.person-daten { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.person-daten dt { color: var(--leise); }
+.person-daten dd { margin: 0; overflow-wrap: anywhere; }
+.person.inaktiv .person-zeile .person-name { color: var(--leise); text-decoration: line-through; }

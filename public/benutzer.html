@@ -54,7 +54,15 @@
       <button class="knopf zweit" type="button" id="ergebnisFertig">Fertig</button>
     </section>
 
-    <ul class="liste" id="liste" aria-live="polite"></ul>
+    <div class="benutzer-suche">
+      <div class="ue-suche" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg>
+        <input id="suche" type="search" placeholder="Name, E-Mail oder Telefon suchen" aria-label="Benutzer suchen" autocomplete="off">
+      </div>
+      <p class="hinweis-klein" id="anzahl" aria-live="polite"></p>
+    </div>
+    <ul class="liste benutzerliste" id="liste"></ul>
+    <p class="leer" id="leer" hidden>Kein Benutzer passt zur Suche.</p>
   </main>
 
   <script src="/config.js"></script>

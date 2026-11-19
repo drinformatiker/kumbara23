@@ -11,6 +11,9 @@ const knopfNeu = $('#neuOeffnen');
 
 // ---------- Liste ----------
 
+let alle = [];
+const offen = new Set(); // aufgeklappte Personen bleiben nach Änderungen offen
+
 async function laden() {
   const { data, error } = await sb
     .from('profiles')
@@ -21,7 +24,34 @@ async function laden() {
     meldung(box, 'fehler', fehlertext(error));
     return;
   }
-  liste.replaceChildren(...data.map(zeile));
+  alle = data;
+  zeigen();
+}
+
+function zeigen() {
+  const q = $('#suche').value.trim().toLowerCase();
+  const treffer = alle.filter((p) => !q || [p.full_name, p.email, p.phone].join(' ').toLowerCase().includes(q));
+  liste.replaceChildren(...treffer.map(zeile));
+  liste.hidden = !treffer.length;
+  $('#leer').hidden = treffer.length > 0;
+  const aktiv = alle.filter((p) => p.active).length;
+  $('#anzahl').textContent = treffer.length === alle.length
+    ? `${alle.length} ${alle.length === 1 ? 'Benutzer' : 'Benutzer'}${aktiv < alle.length ? `, davon ${alle.length - aktiv} deaktiviert` : ''}`
+    : `${treffer.length} von ${alle.length} Benutzern`;
+}
+
+$('#suche').addEventListener('input', zeigen);
+
+function pfeil() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'person-pfeil');
+  const pfad = document.createElementNS(ns, 'path');
+  pfad.setAttribute('d', 'M6 9l6 6 6-6');
+  svg.append(pfad);
+  return svg;
 }
 
 function zeile(p) {
@@ -49,16 +79,13 @@ function zeile(p) {
     ? el('button', { type: 'button', class: 'textknopf', onclick: () => startpasswort(p) }, 'Neues Startpasswort')
     : null;
 
-  return el('li', { class: `person${p.active ? '' : ' inaktiv'}` },
-    el('div', { class: 'person-kopf' },
-      el('div', {},
-        el('div', { class: 'person-name' }, p.full_name || '(ohne Namen)', selbst ? ' (du)' : ''),
-        el('div', { class: 'person-mail' }, [p.email, p.phone].filter(Boolean).join(', ')),
-        p.must_change_password && p.active ? el('small', { class: 'leer' }, 'Hat sich noch nicht mit eigenem Passwort angemeldet') : null,
-      ),
-      p.active
-        ? el('span', { class: `marker ${p.role}` }, p.role === 'admin' ? 'Admin' : 'Vorstand')
-        : el('span', { class: 'marker aus' }, 'Deaktiviert'),
+  const istOffen = offen.has(p.id);
+  const detailId = `person-${p.id}`;
+  const details = el('div', { class: 'person-details', id: detailId, hidden: !istOffen },
+    el('dl', { class: 'person-daten' },
+      el('dt', {}, 'E-Mail'), el('dd', {}, p.email ? el('a', { href: `mailto:${p.email}` }, p.email) : '–'),
+      el('dt', {}, 'Telefon'), el('dd', {}, p.phone ? el('a', { href: `tel:${p.phone.replace(/[^\d+]/g, '')}` }, p.phone) : '–'),
+      el('dt', {}, 'Anmeldung'), el('dd', {}, p.must_change_password && p.active ? 'Hat sich noch nicht mit eigenem Passwort angemeldet' : 'Eigenes Passwort gesetzt'),
     ),
     el('div', { class: 'person-aktionen' },
       p.active ? rolle : null,
@@ -67,6 +94,26 @@ function zeile(p) {
       neuesPw,
     ),
   );
+
+  const kopf = el('button', {
+    type: 'button',
+    class: 'person-zeile',
+    'aria-expanded': String(istOffen),
+    'aria-controls': detailId,
+    onclick: (e) => {
+      const auf = e.currentTarget.getAttribute('aria-expanded') !== 'true';
+      e.currentTarget.setAttribute('aria-expanded', String(auf));
+      details.hidden = !auf;
+      if (auf) offen.add(p.id); else offen.delete(p.id);
+    },
+  },
+  el('span', { class: 'person-name' }, p.full_name || '(ohne Namen)', selbst ? ' (du)' : ''),
+  p.active
+    ? el('span', { class: `marker ${p.role}` }, p.role === 'admin' ? 'Admin' : 'Vorstand')
+    : el('span', { class: 'marker aus' }, 'Deaktiviert'),
+  pfeil());
+
+  return el('li', { class: `person${p.active ? '' : ' inaktiv'}` }, kopf, details);
 }
 
 async function aendern(p, changes, okText) {
