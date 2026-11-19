@@ -10,10 +10,12 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "dev": "node --watch src/server.js",
+    "create-admin": "node scripts/create-admin.js"
   },
   "license": "UNLICENSED",
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.1",
     "dotenv": "^16.6.1",
     "express": "^5.3.0"
   }

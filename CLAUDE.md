@@ -28,7 +28,8 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 
 ## Stand
 - [x] Phase 1 Grundgerüst (Express 5, statisches Frontend in `public/`, `/api/health`)
-- [ ] Phase 2 Supabase + RLS
+- [x] Phase 2 Supabase + RLS (Projekt `spendenboxen`, ref `<projekt-ref>`, Free-Plan; 16 Rechte-Tests per SQL bestanden, Security-Advisor ohne Befund)
+  - offen (manuell): Sign-up im Dashboard ausschalten, Secret Key in .env, `npm run create-admin`
 - [ ] Phase 3 Login + Rollen
 - [ ] Phase 4 Boxen verwalten
 - [ ] Phase 5 Leerungen
@@ -49,13 +50,24 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `npm install` – Abhängigkeiten installieren
 - `npm run dev` – Server mit Auto-Neustart, http://localhost:3100
 - `npm start` – Server normal starten
-- (folgt: `npm run create-admin`, `npm run notify -- --dry-run`)
+- `npm run create-admin -- --email x@y.de --name "Name"` – ersten Admin einmalig anlegen (braucht Secret Key in .env)
+- (folgt: `npm run notify -- --dry-run`)
 
 ## Struktur
 - `src/server.js` – Express-Server (API unter `/api`, liefert `public/` aus)
 - `public/` – Frontend (HTML/CSS/JS)
 - `supabase/migrations/` – SQL-Migrationen
+- `scripts/` – Hilfsskripte (create-admin)
+
+## Datenbank-Hinweise
+- Hilfsfunktionen im Schema `private` (nicht per API erreichbar): `is_admin()`, `is_active_user()`, `is_box_assignee(box_id)`.
+- Neue Auth-Benutzer → Profil automatisch per Trigger; Rolle kommt aus `app_metadata.role` (nur serverseitig setzbar).
+- Guard-Trigger: Vorstand darf Rolle/Status/E-Mail, Box-Code/Zuständigkeit/Status und Notiz-Inhalte nicht ändern.
+- View `boxes_overview` (security_invoker): `next_due_at`, `due_status` (`ueberfaellig` | `diese_woche` | `spaeter` | `eingezogen`), `open_problems`. Ändern sich Spalten von `boxes`, View neu anlegen.
+- Bei jeder neuen Tabelle: RLS an, `revoke all ... from anon`, `revoke truncate ... from authenticated`, ggf. Audit-Trigger.
+- Deaktivierte Benutzer (`profiles.active = false`) sehen nichts mehr.
 
 ## Notizen
 - Standard-Port ist 3100, weil Port 3000 auf diesem PC von einer anderen App belegt ist.
 - Design-Skill „UI UX Pro Max“ ist global installiert (`~/.claude/skills/ui-ux-pro-max`, plus Begleit-Skills design, design-system, ui-styling, brand, banner-design, slides). Für UI-Arbeit nutzen; Aufruf z. B. `python ~/.claude/skills/ui-ux-pro-max/scripts/search.py "<suche>" --design-system`.
+- Offizielle Anthropic-Skills (github.com/anthropics/skills, Stand e4bb5d9) global unter `~/.claude/skills`: u. a. frontend-design, webapp-testing (Playwright-Tests der App), mcp-builder, theme-factory.
