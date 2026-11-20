@@ -483,6 +483,42 @@ async function main() {
     const { error: aMailRunErr } = await admin.c.from('mail_runs').insert({ week_start: '2000-01-03' });
     pruefe('Auch Admin kann Versand-Eintrag nur über den Server anlegen', !!aMailRunErr, aMailRunErr?.message);
 
+    // ---------- Bericht (Berechnung aus dem Browser-Modul) ----------
+    const berichtText = require('fs').readFileSync(path.join(__dirname, '../public/js/bericht-rechnen.js'), 'utf8');
+    const { berichtRechnen, monatePlus, csvZelle } = await import(`data:text/javascript,${encodeURIComponent(berichtText)}`);
+    pruefe('Bericht: Monate wie in der Datenbank (31.01. + 1 = 28.02.)', monatePlus('2026-01-31', 1) === '2026-02-28' && monatePlus('2024-11-30', 3) === '2025-02-28' && monatePlus('2026-03-15', 3) === '2026-06-15');
+    const bb = (id, extra) => ({ id, code: id, title: `Box ${id}`, location_type: 'laden', city: 'Köln', interval_months: 3, lat: 50, lng: 7, retired_at: null, ...extra });
+    const rb = berichtRechnen({
+      von: '2026-01-01', bis: '2026-12-31',
+      namen: new Map([['V', 'Veli'], ['A', 'Anna']]),
+      boxen: [
+        bb('A1', { placed_at: '2025-10-01' }),                                         // alt, aktiv
+        bb('A2', { placed_at: '2026-03-01', location_type: 'privat', city: 'Bonn' }),  // neu 2026
+        bb('A3', { placed_at: '2025-01-01', retired_at: '2026-06-30' }),               // 2026 eingezogen
+        bb('A4', { placed_at: '2027-01-05' }),                                         // erst danach
+      ],
+      leerungen: [
+        { box_id: 'A1', emptied_at: '2025-12-20', emptied_by: 'V' },  // vor dem Zeitraum (zählt nicht, ist aber Grundlage)
+        { box_id: 'A1', emptied_at: '2026-03-20', emptied_by: 'V' },  // fällig 20.03. → pünktlich
+        { box_id: 'A1', emptied_at: '2026-07-01', emptied_by: 'A' },  // fällig 20.06. → 11 Tage zu spät
+        { box_id: 'A2', emptied_at: '2026-06-01', emptied_by: 'V' },  // fällig 01.06. → pünktlich
+        { box_id: 'A3', emptied_at: '2026-02-01', emptied_by: null }, // fällig 01.04.2025 (ohne frühere) → spät
+        { box_id: 'A1', emptied_at: '2027-01-02', emptied_by: 'V' },  // danach
+      ],
+      akquise: [
+        { status: 'zugesagt', created_at: '2026-05-01T10:00:00Z', box_id: 'A2' },
+        { status: 'abgelehnt', created_at: '2026-06-01T10:00:00Z', box_id: null },
+        { status: 'angefragt', created_at: '2025-06-01T10:00:00Z', box_id: null },
+      ],
+    });
+    pruefe('Bericht: aktive, neue und eingezogene Boxen', rb.aktiv === 2 && rb.neu === 1 && rb.eingezogen === 1, JSON.stringify([rb.aktiv, rb.neu, rb.eingezogen]));
+    pruefe('Bericht: Leerungen und Pünktlichkeit', rb.leerungen === 4 && rb.puenktlich === 2 && rb.verspaetet === 2, JSON.stringify([rb.leerungen, rb.puenktlich, rb.verspaetet]));
+    pruefe('Bericht: Leerungen pro Person', rb.proPerson.find((x) => x.name === 'Veli')?.anzahl === 2 && rb.proPerson.find((x) => x.name === 'Anna')?.anzahl === 1 && rb.proPerson.find((x) => x.name === 'Ohne Person (z. B. Import)')?.anzahl === 1);
+    pruefe('Bericht: nach Art und Ort (nur aktive)', JSON.stringify(rb.nachOrt) === JSON.stringify([['Bonn', 1], ['Köln', 1]]) && rb.nachArt.length === 2);
+    pruefe('Bericht: Akquise im Zeitraum', rb.akquiseNeu === 2 && rb.akquiseStatus.zugesagt === 1 && rb.akquiseStatus.abgelehnt === 1 && rb.akquiseUmgewandelt === 1);
+    pruefe('Bericht: pro Box mit eingezogener Box, ohne spätere Box', rb.proBox.map((b) => b.code).join() === 'A1,A2,A3' && rb.proBox[0].leerungen === 2 && rb.proBox[2].aktiv === false);
+    pruefe('CSV: Formeln werden entschärft, Semikolon in Anführungszeichen', csvZelle('=HYPERLINK(1)') === "'=HYPERLINK(1)" && csvZelle('a;b') === '"a;b"' && csvZelle('Sag "Hallo"') === '"Sag ""Hallo"""' && csvZelle('Köln') === 'Köln' && csvZelle('x"; y') === '"x""; y"');
+
     // Adresse zerlegen (Modul aus dem Browser)
     const modulText = require('fs').readFileSync(path.join(__dirname, '../public/js/adresse-teilen.js'), 'utf8');
     const { adresseTeilen } = await import(`data:text/javascript,${encodeURIComponent(modulText)}`);
@@ -543,7 +579,7 @@ async function main() {
     const { markdownZuHtml } = require('../src/markdown');
     pruefe('Markdown: HTML und javascript:-Links werden nicht ausgeführt',
       !markdownZuHtml('<img src=x onerror=alert(1)> [x](javascript:alert(1))').match(/<img|href="javascript/));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/akquise', '/js/akquise.js', '/js/akquise-text.js', '/standort', '/js/standort.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/bericht', '/js/bericht.js', '/js/bericht-rechnen.js', '/akquise', '/js/akquise.js', '/js/akquise-text.js', '/standort', '/js/standort.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

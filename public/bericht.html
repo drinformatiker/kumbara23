@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="QutîyaXeri">
+  <title>Bericht – QutîyaXeri</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="seite-bericht">
+  <main class="inhalt bericht" id="inhalt" hidden>
+    <div class="nicht-drucken">
+      <div class="seitenkopf">
+        <div>
+          <h1>Bericht</h1>
+          <p>Zahlen zu Boxen, Leerungen und Akquise für einen Zeitraum. Beträge werden nicht erfasst.</p>
+        </div>
+      </div>
+      <form class="tafel bericht-wahl" id="wahl" novalidate>
+        <div class="feld">
+          <label for="jahr">Zeitraum</label>
+          <select id="jahr"></select>
+        </div>
+        <div class="feld">
+          <label for="von">Von</label>
+          <input id="von" type="date">
+        </div>
+        <div class="feld">
+          <label for="bis">Bis</label>
+          <input id="bis" type="date">
+        </div>
+        <div class="bericht-knoepfe">
+          <button class="knopf" type="button" id="drucken">Drucken / als PDF speichern</button>
+          <button class="knopf zweit" type="button" id="csv">Als Excel-Datei (CSV)</button>
+        </div>
+      </form>
+      <div id="meldung" hidden></div>
+    </div>
+
+    <article id="bericht" aria-busy="true">
+      <header class="bericht-kopf">
+        <span class="marke"><span class="schlitz" aria-hidden="true"></span>QutîyaXeri</span>
+        <h2 id="berichtTitel">Bericht</h2>
+        <p id="berichtUnter"></p>
+      </header>
+
+      <section class="bericht-kennzahlen" id="kennzahlen" aria-label="Kennzahlen"></section>
+
+      <div class="bericht-raster">
+        <section class="tafel">
+          <h3>Aktive Boxen nach Art des Standorts</h3>
+          <table class="bericht-tabelle" id="nachArt"></table>
+        </section>
+        <section class="tafel">
+          <h3>Aktive Boxen nach Ort</h3>
+          <table class="bericht-tabelle" id="nachOrt"></table>
+        </section>
+        <section class="tafel">
+          <h3>Pünktlichkeit der Leerungen</h3>
+          <p class="bericht-hinweis">Pünktlich = spätestens am Fälligkeitstag geleert (letzte Leerung bzw. Aufstelldatum + Leerungs-Abstand).</p>
+          <table class="bericht-tabelle" id="puenktlich"></table>
+        </section>
+        <section class="tafel">
+          <h3>Leerungen pro Vorstandsmitglied</h3>
+          <table class="bericht-tabelle" id="proPerson"></table>
+        </section>
+        <section class="tafel">
+          <h3>Akquise</h3>
+          <p class="bericht-hinweis">Im Zeitraum neu eingetragene mögliche Standorte, nach heutigem Stand.</p>
+          <table class="bericht-tabelle" id="akquise"></table>
+        </section>
+        <section class="tafel">
+          <h3>Neu aufgestellt und eingezogen</h3>
+          <table class="bericht-tabelle" id="wechsel"></table>
+        </section>
+      </div>
+
+      <section class="tafel bericht-karte-tafel">
+        <h3>Karte der Standorte</h3>
+        <p class="bericht-hinweis">Alle Boxen, die am Ende des Zeitraums aktiv waren.</p>
+        <div class="bericht-karte" id="karte" role="region" aria-label="Karte der Standorte. Dieselben Angaben stehen in der Tabelle darunter."></div>
+      </section>
+
+      <section class="tafel">
+        <h3>Leerungen pro Box</h3>
+        <div class="tabelle-rollen">
+          <table class="bericht-tabelle breit" id="proBox"></table>
+        </div>
+      </section>
+
+      <p class="bericht-fuss" id="fuss"></p>
+    </article>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/js/bericht.js"></script>
+</body>
+</html>
