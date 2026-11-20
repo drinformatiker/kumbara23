@@ -6,7 +6,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 **Name:** In der Oberfläche heißt die App **QutîyaXeri** (mit î). Für alles Technische (Paket, Supabase-Projekt, Dateinamen, Datenbank, Domains) nur ASCII-Kleinbuchstaben: **`qutiyaxeri`**. „Spendenbox“ bleibt als normales Wort für die Boxen selbst.
 
 ## Stack
-- Node.js + Express, Frontend HTML/CSS/JS, Oberfläche auf Deutsch
+- Node.js + Express, Frontend HTML/CSS/JS, Oberfläche auf Deutsch und Türkisch (Sprachwahl)
 - Supabase (Frankfurt, eu-central-1): Postgres, Auth (E-Mail + Passwort, keine Registrierung, nur Admin legt Benutzer an), RLS auf allen Tabellen
 - Karte: Leaflet + OpenStreetMap, Geocoding: Nominatim
 - Mails: Nodemailer über SMTP (Hostinger); WhatsApp (CallMeBot) später
@@ -40,6 +40,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - [x] Phase 6 Dashboard (Zähler überfällig/diese Woche/in Ordnung → Box-Liste gefiltert, nächste 5 Leerungen mit „Nur meine“ und Google-Maps-Link, Karte aller aktiven Boxen in Ampelfarben + goldener Ring bei Problem, offene Probleme: Admin alle, Vorstand eigene; `npm run test:rechte` 70/70, Browser-Test Handy + Desktop)
 - [~] Phase 7 E-Mail-Erinnerung (Mo 7:00): fertig gebaut und mit Probelauf getestet (`npm run test:rechte` 87/87). Echter Versand (SMTP-Daten in .env, `--test-an=`) erst GANZ AM ENDE nach dem lokalen Test, so mit Nutzer vereinbart. Bis dahin nicht nach SMTP fragen.
 - [x] Phase 7b Änderungsprotokoll-Seite + PWA (`/protokoll` nur Admin mit Filtern Bereich/Box/Wer/Von/Bis; Verlauf auf der Box-Seite; Manifest, Symbole, Service Worker, Offline-Seite; `npm run test:rechte` 108/108). Service Worker im eingebauten Claude-Browser nicht registrierbar (Umgebung) – in echtem Chrome/Firefox/Handy prüfen.
+- [x] Sprachwahl Deutsch/Türkçe (Kopf, Anmeldeseite, Profil; pro Benutzer in `profiles.language`; Montags-Mail in der Sprache des Empfängers; `npm run test:rechte` 109/109; alle Seiten auf Türkisch im Browser geprüft)
 - [ ] Phase 7c Optional: QR-Code-Druckseite
 - [ ] Phase 7d Datenschutz (Seite, Einwilligung, Anonymisierung, Export)
 - [~] Phase 7e Archiv: Archivieren/Löschen/Wieder aktivieren fertig (Box-Seite unten „Archivieren oder löschen …“, nur Admin, Auswahl + Sicherheitsabfrage; Liste `/boxen?archiv=1`; `retired_at` per Trigger). Offen: Anonymisierung nach 12 Monaten (7d).
@@ -88,6 +89,7 @@ Ausführlicher Auftrag: siehe `PLAN.md`.
 - `src/notify.js` – Montags-Erinnerung: `mailsBauen()` (rein, getestet), `erinnerungSenden()` (service_role liest Daten, Nodemailer sendet), `zeitplanStarten()` (nur wenn `ERINNERUNG_ZEITPLAN=an` in .env: Montag ab 7:00 Berlin, holt nach wenn Server um 7 Uhr aus war). Vorstand: eigene fällige Boxen (überfällig + bis Sonntag); Admin: nur Übersicht (alle fälligen, „niemand zugewiesen“, offene Probleme). Keine Mail, wenn nichts anliegt. Läuft der Versand komplett schief, wird der `mail_runs`-Eintrag wieder freigegeben.
 - `public/protokoll.html` + `js/protokoll.js` (Seite, 50 Einträge je Abschnitt, Tages-Überschriften, Filter in der Adresszeile) und `js/protokoll-text.js` (`eintragBeschreiben`/`eintragElement`: audit_log → deutscher Satz + geänderte Felder alt → neu; auch für den Verlauf auf der Box-Seite). Box-Filter: `or(and(table_name.eq.boxes,record_id.eq.ID),new_data->>box_id.eq.ID,old_data->>box_id.eq.ID)`. Gelöschte Urheber = „Gelöschtes Konto“, `changed_by` null = „System“ (Skripte).
 - PWA: `public/manifest.webmanifest` (Server liefert als `application/manifest+json`), `public/sw.js` (Server: `Cache-Control: no-cache`; `/vendor` + `/icons` aus Speicher, eigene Seiten/CSS/JS zuerst Netz, `/api`, `/config.js`, Supabase und Kacheln nie gespeichert; bei größeren Änderungen `VERSION` erhöhen), `public/offline.html`, Symbole in `public/icons/` aus `node scripts/icons.js` (eigener PNG-Encoder, kein Paket). Registrierung in `core.js`.
+- Sprache: `js/i18n.js` (`t('Deutscher Text {x}', {x})`, `tn(n, eins, viele)`, `sprache`, `locale`) + `js/i18n-tr.js` (Wörterbuch, Schlüssel = deutscher Originaltext). Bei Türkisch übersetzt ein MutationObserver alle festen Texte und Attribute (placeholder, aria-label, title, alt) automatisch, auch später eingefügte; Texte mit Werten im Code immer über `t()` mit Platzhaltern. Nutzerinhalte mit `translate="no"` schützen. Neue Texte → Eintrag in `i18n-tr.js` ergänzen. Fehlende finden: `localStorage.setItem('qx-i18n-debug','1')`, dann `qxFehlend()` in der Konsole. ACHTUNG: nur schreiben, wenn sich der Text ändert (gleiche Wörter wie „Profil“ → sonst Endlosschleife, Seite bleibt leer). Sprache: `localStorage` `qx-sprache`; `anmeldungPruefen` übernimmt `profiles.language`. Server-/Datenbank-Meldungen werden im Browser über das Wörterbuch übersetzt (`fehlertext`, `api`). Mails: `TEXTE.de/tr` in `src/notify.js`.
 - `scripts/` – create-admin, test-rechte, notify, demo, icons
 
 ## Gestaltung

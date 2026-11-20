@@ -254,7 +254,7 @@ function uebersichtAufbauen() {
       el('div', { class: 'ue-aktionen' },
         el('a', { class: 'ue-route', href: routeLink(b), target: '_blank', rel: 'noopener noreferrer' }, symbol('route'), 'Route'),
         b.host_phone
-          ? el('a', { class: 'ue-icon', href: `tel:${b.host_phone.replace(/[^\d+]/g, '')}`, 'aria-label': `${b.title} anrufen`, title: 'Anrufen' }, symbol('telefon'))
+          ? el('a', { class: 'ue-icon', href: `tel:${b.host_phone.replace(/[^\d+]/g, '')}`, 'aria-label': t('{name} anrufen', { name: b.title }), title: 'Anrufen' }, symbol('telefon'))
           : null,
         el('a', { class: 'ue-oeffnen', href: `/box?id=${b.id}` }, 'Öffnen', symbol('oeffnen'))),
     );

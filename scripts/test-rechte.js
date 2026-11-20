@@ -360,6 +360,15 @@ async function main() {
     pruefe('Mail: Google-Maps-Link und Link zur Box', anV?.text.includes('https://www.google.com/maps/search/?api=1&query=50%2C7') && anV?.html.includes('https://app.example/box?id=B1'));
     const ruhig = mailsBauen({ heute: '2026-11-16', appUrl: 'x', boxen: [box('B6', 'spaeter', 'V')], personen: leute, probleme: [] });
     pruefe('Mail: nichts fällig, keine Probleme = keine Mail', ruhig.length === 0);
+    const trMails = mailsBauen({
+      heute: '2026-11-16', appUrl: 'https://app.example',
+      boxen: [box('B1', 'ueberfaellig', 'V'), box('B2', 'diese_woche', 'V')],
+      personen: leute.map((x) => (x.id === 'V' || x.id === 'A' ? { ...x, language: 'tr' } : x)),
+      probleme: [],
+    });
+    const trV = trMails.find((m) => m.an === 'v@example.com');
+    const trA = trMails.find((m) => m.an === 'a@example.com');
+    pruefe('Mail auf Türkisch, wenn im Profil Türkçe gewählt', trV?.sprache === 'tr' && trV.betreff === 'QutîyaXeri: 2 kutu boşaltılacak (1 gecikmiş, 1 bu hafta)' && trV.text.includes('Merhaba Veli') && trV.html.includes('lang="tr"') && trA?.betreff.includes('haftalık özet'), trV?.betreff);
 
     const probe = await erinnerungSenden({ probelauf: true, log: () => {} });
     pruefe('Probelauf mit echten Daten läuft ohne Versand', probe.probelauf === true && Array.isArray(probe.mails));

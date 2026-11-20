@@ -49,12 +49,20 @@ function geschuetzt(node) {
   return !e || e.closest('[translate="no"], script, style, textarea');
 }
 
+// Schon übersetzte Werte merken: Wörter, die in beiden Sprachen gleich sind (z. B. „Profil“),
+// oder Übersetzungen, die zufällig wieder ein Schlüssel sind, würden sonst endlos neu übersetzt.
+const erledigtText = new WeakMap();
+const erledigtAttr = new WeakMap();
+
 function textUebersetzen(node) {
   const roh = node.nodeValue;
+  if (erledigtText.get(node) === roh) return;
   const kern = roh.trim();
   if (!kern || geschuetzt(node)) return;
   if (Object.prototype.hasOwnProperty.call(TR, kern)) {
-    node.nodeValue = roh.replace(kern, TR[kern]);
+    const neu = roh.replace(kern, TR[kern]);
+    erledigtText.set(node, neu);
+    if (neu !== roh) node.nodeValue = neu; // nur bei echter Änderung schreiben (sonst neue Mutation)
   } else if (debug && DEUTSCH.test(kern)) {
     fehlend.add(kern);
   }
@@ -62,10 +70,18 @@ function textUebersetzen(node) {
 
 function elementUebersetzen(e) {
   if (geschuetzt(e)) return;
+  let fertig = erledigtAttr.get(e);
+  if (!fertig) { fertig = {}; erledigtAttr.set(e, fertig); }
   for (const a of ATTRIBUTE) {
     const v = e.getAttribute(a);
-    if (v && Object.prototype.hasOwnProperty.call(TR, v.trim())) e.setAttribute(a, TR[v.trim()]);
-    else if (v && debug && DEUTSCH.test(v)) fehlend.add(`[${a}] ${v}`);
+    if (!v || fertig[a] === v) continue;
+    const kern = v.trim();
+    if (Object.prototype.hasOwnProperty.call(TR, kern)) {
+      fertig[a] = TR[kern];
+      if (TR[kern] !== v) e.setAttribute(a, TR[kern]);
+    } else if (debug && DEUTSCH.test(v)) {
+      fehlend.add(`[${a}] ${v}`);
+    }
   }
 }
 
@@ -82,7 +98,7 @@ function baumUebersetzen(wurzel) {
 
 function titelUebersetzen() {
   const [vorn, ...rest] = document.title.split(' – ');
-  if (vorn && Object.prototype.hasOwnProperty.call(TR, vorn)) {
+  if (vorn && Object.prototype.hasOwnProperty.call(TR, vorn) && TR[vorn] !== vorn) {
     document.title = [TR[vorn], ...rest].join(' – ');
   }
 }

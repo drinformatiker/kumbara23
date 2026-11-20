@@ -757,3 +757,10 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 }
 .anmeldung-sprache { margin-top: 16px; }
 .anmeldung-sprache .sprachwahl { min-height: 40px; }
+
+/* Handy-Menü: Punkte dürfen schrumpfen (längere türkische Wörter, 6 Punkte beim Admin) */
+@media (max-width: 899px) {
+  .navigation a, .navigation button { min-width: 0; font-size: 0.74rem; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
+  .kopf-rechts { gap: 8px; }
+  .kopf .sprachwahl { min-height: 32px; padding: 2px 24px 2px 8px; font-size: 0.85rem; }
+}

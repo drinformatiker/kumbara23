@@ -33,13 +33,56 @@ function wochenMontag(iso) {
   return tagPlus(iso, -((tag + 6) % 7));
 }
 
-function datumDe(iso) {
-  return new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
+// ---------- Sprache der Mail (aus dem Profil des Empfängers) ----------
+
+const TEXTE = {
+  de: {
+    locale: 'de-DE',
+    seitGestern: 'seit gestern überfällig', seitTagen: 'seit {n} Tagen überfällig', heute: 'heute fällig', morgen: 'morgen fällig', faelligAm: 'fällig {datum}',
+    zustaendig: 'zuständig', niemandGross: 'NIEMAND', niemand: 'niemand', zustaendigGross: 'Zuständig',
+    problem1: 'offenes Problem', problemN: 'offene Probleme', karte: 'Karte', maps: 'In Google Maps öffnen', alsGeleert: 'In der App als geleert eintragen',
+    fuss: 'Diese Erinnerung kommt jeden Montag. Abbestellen: in der App unter {profil} den Haken „Montags per E-Mail erinnern“ entfernen.', profil: 'Profil',
+    fussText: 'Abbestellen: in der App unter Profil den Haken „Montags per E-Mail erinnern“ entfernen.',
+    box1: 'Box', boxN: 'Boxen', leeren: '{anzahl} leeren ({teile})', ueber: '{n} überfällig', woche: '{n} diese Woche',
+    hallo: 'Hallo {name}', hallo0: 'Hallo',
+    einleitung1: 'diese Box ist bis Sonntag, {datum}, zu leeren:', einleitungN: 'diese {n} Boxen sind bis Sonntag, {datum}, zu leeren:',
+    nachLeeren: 'Nach dem Leeren bitte in der App „Jetzt geleert“ tippen', gruss: 'Viele Grüße', appOeffnen: 'App öffnen',
+    wochenBetreff: '{app} Wochenübersicht: {anzahl} fällig{probleme}', wochenTitel: 'Wochenübersicht', wochenBis: 'Wochenübersicht bis Sonntag, {datum}.',
+    bisSonntag0: 'bis Sonntag, {datum}, ist keine Box fällig.', bisSonntag1: 'bis Sonntag, {datum}, ist eine Box fällig.', bisSonntagN: 'bis Sonntag, {datum}, sind {n} Boxen fällig.',
+    ohne1: '{n} fällige Box hat niemanden zugewiesen.', ohneN: '{n} fällige Boxen haben niemanden zugewiesen.', achtung: 'ACHTUNG',
+    abUeber: 'Überfällig', abWoche: 'Diese Woche fällig', abProbleme: 'Offene Probleme', keineFaellig: 'Diese Woche ist keine Box fällig.',
+  },
+  tr: {
+    locale: 'tr-TR',
+    seitGestern: 'dünden beri gecikmiş', seitTagen: '{n} gündür gecikmiş', heute: 'bugün zamanı geldi', morgen: 'yarın zamanı geliyor', faelligAm: 'zamanı: {datum}',
+    zustaendig: 'sorumlu', niemandGross: 'KİMSE', niemand: 'kimse', zustaendigGross: 'Sorumlu',
+    problem1: 'açık sorun', problemN: 'açık sorun', karte: 'Harita', maps: 'Google Maps’te aç', alsGeleert: 'Uygulamada boşaltıldı olarak kaydet',
+    fuss: 'Bu hatırlatma her pazartesi gelir. Almak istemiyorsan: uygulamada {profil} sayfasında „Pazartesi günleri … hatırlat“ işaretini kaldır.', profil: 'Profil',
+    fussText: 'Almak istemiyorsan: uygulamada Profil sayfasında „Pazartesi günleri … hatırlat“ işaretini kaldır.',
+    box1: 'kutu', boxN: 'kutu', leeren: '{anzahl} boşaltılacak ({teile})', ueber: '{n} gecikmiş', woche: '{n} bu hafta',
+    hallo: 'Merhaba {name}', hallo0: 'Merhaba',
+    einleitung1: 'bu kutunun pazar gününe ({datum}) kadar boşaltılması gerekiyor:', einleitungN: 'bu {n} kutunun pazar gününe ({datum}) kadar boşaltılması gerekiyor:',
+    nachLeeren: 'Boşalttıktan sonra lütfen uygulamada „Şimdi boşaltıldı“ düğmesine bas', gruss: 'Selamlar', appOeffnen: 'Uygulamayı aç',
+    wochenBetreff: '{app} haftalık özet: {anzahl} zamanı geldi{probleme}', wochenTitel: 'Haftalık özet', wochenBis: 'Pazar gününe ({datum}) kadar haftalık özet.',
+    bisSonntag0: 'pazar gününe ({datum}) kadar zamanı gelen kutu yok.', bisSonntag1: 'pazar gününe ({datum}) kadar bir kutunun zamanı geliyor.', bisSonntagN: 'pazar gününe ({datum}) kadar {n} kutunun zamanı geliyor.',
+    ohne1: 'Zamanı gelen {n} kutuya kimse atanmamış.', ohneN: 'Zamanı gelen {n} kutuya kimse atanmamış.', achtung: 'DİKKAT',
+    abUeber: 'Gecikmiş', abWoche: 'Bu hafta zamanı gelen', abProbleme: 'Açık sorunlar', keineFaellig: 'Bu hafta zamanı gelen kutu yok.',
+  },
+};
+
+function sprachText(sprache) {
+  const T = TEXTE[sprache] || TEXTE.de;
+  const tx = (k, vars = {}) => T[k].replace(/\{(\w+)\}/g, (_, v) => (vars[v] ?? ''));
+  return { T, tx };
+}
+
+function datumMitTag(iso, T) {
+  return new Intl.DateTimeFormat(T.locale, { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(`${iso}T00:00:00Z`));
 }
 
-function datumOhneTag(iso) {
-  return new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
+function datumOhneTag(iso, T) {
+  return new Intl.DateTimeFormat(T.locale, { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(`${iso}T00:00:00Z`));
 }
 
@@ -63,12 +106,12 @@ function mapsLink(b) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ziel)}`;
 }
 
-function faelligText(b, heute) {
+function faelligText(b, heute, s) {
   const tage = tageZwischen(heute, b.next_due_at);
-  if (tage < 0) return tage === -1 ? 'seit gestern überfällig' : `seit ${-tage} Tagen überfällig`;
-  if (tage === 0) return 'heute fällig';
-  if (tage === 1) return 'morgen fällig';
-  return `fällig ${datumDe(b.next_due_at)}`;
+  if (tage < 0) return tage === -1 ? s.tx('seitGestern') : s.tx('seitTagen', { n: -tage });
+  if (tage === 0) return s.tx('heute');
+  if (tage === 1) return s.tx('morgen');
+  return s.tx('faelligAm', { datum: datumMitTag(b.next_due_at, s.T) });
 }
 
 const nachFaelligkeit = (a, b) => a.next_due_at.localeCompare(b.next_due_at) || a.title.localeCompare(b.title, 'de');
@@ -79,34 +122,35 @@ function anzahl(n, eins, viele) {
 
 // ---------- Mail-Bausteine ----------
 
-function boxText(b, heute, { mitPerson = false } = {}) {
+function boxText(b, heute, s, { mitPerson = false } = {}) {
   const zeilen = [
     `- ${b.title} (${b.code})`,
     `  ${adresse(b)}`,
-    `  ${faelligText(b, heute)}${mitPerson ? `, zuständig: ${b.assigned_name || 'NIEMAND'}` : ''}`,
+    `  ${faelligText(b, heute, s)}${mitPerson ? `, ${s.T.zustaendig}: ${b.assigned_name || s.T.niemandGross}` : ''}`,
   ];
-  if (b.open_problems) zeilen.push(`  ⚠ ${anzahl(b.open_problems, 'offenes Problem', 'offene Probleme')}`);
-  zeilen.push(`  Karte: ${mapsLink(b)}`);
+  if (b.open_problems) zeilen.push(`  ⚠ ${anzahl(b.open_problems, s.T.problem1, s.T.problemN)}`);
+  zeilen.push(`  ${s.T.karte}: ${mapsLink(b)}`);
   return zeilen.join('\n');
 }
 
-function boxHtml(b, heute, appUrl, { mitPerson = false } = {}) {
+function boxHtml(b, heute, appUrl, s, { mitPerson = false } = {}) {
   const rot = b.due_status === 'ueberfaellig';
   return `
   <tr><td style="padding:14px 0;border-top:1px solid #cbd6d0;">
     <div style="font-weight:700;font-size:17px;"><a href="${esc(`${appUrl}/box?id=${b.id}`)}" style="color:#17302c;">${esc(b.title)}</a>
       <span style="font-weight:400;color:#4a5f5a;font-size:14px;"> ${esc(b.code)}</span></div>
     <div style="color:#4a5f5a;">${esc(adresse(b))}</div>
-    <div style="font-weight:700;color:${rot ? '#b42318' : '#b54708'};">${esc(faelligText(b, heute))}</div>
-    ${mitPerson ? `<div style="color:#4a5f5a;">Zuständig: ${b.assigned_name ? esc(b.assigned_name) : '<strong style="color:#b42318;">niemand</strong>'}</div>` : ''}
-    ${b.open_problems ? `<div style="color:#b42318;font-weight:700;">⚠ ${esc(anzahl(b.open_problems, 'offenes Problem', 'offene Probleme'))}</div>` : ''}
-    <div style="margin-top:4px;"><a href="${esc(mapsLink(b))}" style="color:#1f5c55;">In Google Maps öffnen</a></div>
-    <div><a href="${esc(`${appUrl}/box?id=${b.id}`)}" style="color:#1f5c55;">In der App als geleert eintragen</a></div>
+    <div style="font-weight:700;color:${rot ? '#b42318' : '#b54708'};">${esc(faelligText(b, heute, s))}</div>
+    ${mitPerson ? `<div style="color:#4a5f5a;">${esc(s.T.zustaendigGross)}: ${b.assigned_name ? esc(b.assigned_name) : `<strong style="color:#b42318;">${esc(s.T.niemand)}</strong>`}</div>` : ''}
+    ${b.open_problems ? `<div style="color:#b42318;font-weight:700;">⚠ ${esc(anzahl(b.open_problems, s.T.problem1, s.T.problemN))}</div>` : ''}
+    <div style="margin-top:4px;"><a href="${esc(mapsLink(b))}" style="color:#1f5c55;">${esc(s.T.maps)}</a></div>
+    <div><a href="${esc(`${appUrl}/box?id=${b.id}`)}" style="color:#1f5c55;">${esc(s.T.alsGeleert)}</a></div>
   </td></tr>`;
 }
 
-function rahmenHtml(titel, inhalt, appUrl) {
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titel)}</title></head><body style="margin:0;background:#eef3f0;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#17302c;font-size:16px;line-height:1.5;">
+function rahmenHtml(titel, inhalt, appUrl, s, sprache) {
+  const profilLink = `<a href="${esc(`${appUrl}/profil`)}" style="color:#1f5c55;">${esc(s.T.profil)}</a>`;
+  return `<!doctype html><html lang="${sprache === 'tr' ? 'tr' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titel)}</title></head><body style="margin:0;background:#eef3f0;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#17302c;font-size:16px;line-height:1.5;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f0;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #cbd6d0;border-radius:16px;">
 <tr><td style="padding:20px 24px 8px;">
@@ -116,29 +160,31 @@ function rahmenHtml(titel, inhalt, appUrl) {
 </td></tr>
 <tr><td style="padding:0 24px 20px;">${inhalt}</td></tr>
 <tr><td style="padding:14px 24px 20px;border-top:1px solid #cbd6d0;font-size:13px;color:#4a5f5a;">
-  Diese Erinnerung kommt jeden Montag. Abbestellen: in der App unter <a href="${esc(`${appUrl}/profil`)}" style="color:#1f5c55;">Profil</a> den Haken „Montags per E-Mail erinnern“ entfernen.
+  ${esc(s.T.fuss).replace('{profil}', profilLink)}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
-function betreffPerson(boxen) {
+function betreffPerson(boxen, s) {
   const ueber = boxen.filter((b) => b.due_status === 'ueberfaellig').length;
   const woche = boxen.length - ueber;
   const teile = [];
-  if (ueber) teile.push(`${ueber} überfällig`);
-  if (woche) teile.push(`${woche} diese Woche`);
-  return `${APP_NAME}: ${anzahl(boxen.length, 'Box', 'Boxen')} leeren (${teile.join(', ')})`;
+  if (ueber) teile.push(s.tx('ueber', { n: ueber }));
+  if (woche) teile.push(s.tx('woche', { n: woche }));
+  return `${APP_NAME}: ${s.tx('leeren', { anzahl: anzahl(boxen.length, s.T.box1, s.T.boxN), teile: teile.join(', ') })}`;
 }
+
+const knopf = (appUrl, s) => `<p style="margin:16px 0 0;"><a href="${esc(appUrl)}" style="display:inline-block;background:#1f5c55;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">${esc(s.T.appOeffnen)}</a></p>`;
 
 // ---------- Mails bauen (ohne Datenbank, gut testbar) ----------
 
 /**
  * @param {object} d
  * @param {Array} d.boxen      Zeilen aus boxes_overview (nur aktive)
- * @param {Array} d.personen   Profile (id, full_name, email, role, notify_email, active)
+ * @param {Array} d.personen   Profile (id, full_name, email, role, notify_email, active, language)
  * @param {Array} d.probleme   offene Probleme { text, created_at, box: { id, title, code } }
  * @param {string} d.heute     YYYY-MM-DD (Berlin)
  * @param {string} d.appUrl
- * @returns {Array<{an, name, art, betreff, text, html, boxen}>}
+ * @returns {Array<{an, name, art, sprache, betreff, text, html, boxen}>}
  */
 function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
   const faellige = boxen.filter((b) => b.status === 'aktiv' && FAELLIG.includes(b.due_status)).sort(nachFaelligkeit);
@@ -150,21 +196,27 @@ function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
   for (const p of empfaenger.filter((x) => x.role !== 'admin')) {
     const eigene = faellige.filter((b) => b.assigned_to === p.id);
     if (!eigene.length) continue;
-    const vorname = (p.full_name || '').split(' ')[0] || 'Hallo';
-    const einleitung = `Hallo ${vorname},\n\ndiese ${anzahl(eigene.length, 'Box ist', 'Boxen sind')} bis Sonntag, ${datumOhneTag(sonntag)}, zu leeren:`;
+    const sprache = p.language === 'tr' ? 'tr' : 'de';
+    const s = sprachText(sprache);
+    const vorname = (p.full_name || '').split(' ')[0];
+    const hallo = vorname ? s.tx('hallo', { name: vorname }) : s.tx('hallo0');
+    const sonntagText = datumOhneTag(sonntag, s.T);
+    const einleitung = eigene.length === 1 ? s.tx('einleitung1', { datum: sonntagText }) : s.tx('einleitungN', { n: eigene.length, datum: sonntagText });
+    const betreff = betreffPerson(eigene, s);
     mails.push({
       an: p.email,
       name: p.full_name,
       art: 'person',
+      sprache,
       boxen: eigene.length,
-      betreff: betreffPerson(eigene),
-      text: `${einleitung}\n\n${eigene.map((b) => boxText(b, heute)).join('\n\n')}\n\nNach dem Leeren bitte in der App „Jetzt geleert“ tippen: ${appUrl}\n\nViele Grüße\n${APP_NAME}\n\nAbbestellen: in der App unter Profil den Haken „Montags per E-Mail erinnern“ entfernen.`,
-      html: rahmenHtml(betreffPerson(eigene).replace(`${APP_NAME}: `, ''), `
-        <p style="margin:0 0 8px;">Hallo ${esc(vorname)},</p>
-        <p style="margin:0 0 12px;">diese ${anzahl(eigene.length, 'Box ist', 'Boxen sind')} bis Sonntag, ${esc(datumOhneTag(sonntag))}, zu leeren:</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${eigene.map((b) => boxHtml(b, heute, appUrl)).join('')}</table>
-        <p style="margin:16px 0 0;">Nach dem Leeren bitte in der App <strong>„Jetzt geleert“</strong> tippen.</p>
-        <p style="margin:16px 0 0;"><a href="${esc(appUrl)}" style="display:inline-block;background:#1f5c55;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">App öffnen</a></p>`, appUrl),
+      betreff,
+      text: `${hallo},\n\n${einleitung}\n\n${eigene.map((b) => boxText(b, heute, s)).join('\n\n')}\n\n${s.T.nachLeeren}: ${appUrl}\n\n${s.T.gruss}\n${APP_NAME}\n\n${s.T.fussText}`,
+      html: rahmenHtml(betreff.replace(`${APP_NAME}: `, ''), `
+        <p style="margin:0 0 8px;">${esc(hallo)},</p>
+        <p style="margin:0 0 12px;">${esc(einleitung)}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${eigene.map((b) => boxHtml(b, heute, appUrl, s)).join('')}</table>
+        <p style="margin:16px 0 0;">${esc(s.T.nachLeeren)}.</p>
+        ${knopf(appUrl, s)}`, appUrl, s, sprache),
     });
   }
 
@@ -172,44 +224,57 @@ function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
   const ohne = faellige.filter((b) => !b.assigned_to);
   for (const p of empfaenger.filter((x) => x.role === 'admin')) {
     if (!faellige.length && !probleme.length) continue;
+    const sprache = p.language === 'tr' ? 'tr' : 'de';
+    const s = sprachText(sprache);
     const ueber = faellige.filter((b) => b.due_status === 'ueberfaellig');
     const woche = faellige.filter((b) => b.due_status === 'diese_woche');
-    const betreff = `${APP_NAME} Wochenübersicht: ${anzahl(faellige.length, 'Box', 'Boxen')} fällig${probleme.length ? `, ${anzahl(probleme.length, 'offenes Problem', 'offene Probleme')}` : ''}`;
-    const vorname = (p.full_name || '').split(' ')[0] || 'Hallo';
+    const betreff = s.tx('wochenBetreff', {
+      app: APP_NAME,
+      anzahl: anzahl(faellige.length, s.T.box1, s.T.boxN),
+      probleme: probleme.length ? `, ${anzahl(probleme.length, s.T.problem1, s.T.problemN)}` : '',
+    });
+    const vorname = (p.full_name || '').split(' ')[0];
+    const hallo = vorname ? s.tx('hallo', { name: vorname }) : s.tx('hallo0');
+    const sonntagText = datumOhneTag(sonntag, s.T);
+    const ohneText = ohne.length === 1 ? s.tx('ohne1', { n: 1 }) : s.tx('ohneN', { n: ohne.length });
 
-    const textTeile = [`Hallo ${vorname},\n\nWochenübersicht bis Sonntag, ${datumOhneTag(sonntag)}.`];
-    if (ohne.length) textTeile.push(`ACHTUNG: ${anzahl(ohne.length, 'fällige Box hat', 'fällige Boxen haben')} niemanden zugewiesen.`);
-    if (ueber.length) textTeile.push(`ÜBERFÄLLIG (${ueber.length})\n\n${ueber.map((b) => boxText(b, heute, { mitPerson: true })).join('\n\n')}`);
-    if (woche.length) textTeile.push(`DIESE WOCHE FÄLLIG (${woche.length})\n\n${woche.map((b) => boxText(b, heute, { mitPerson: true })).join('\n\n')}`);
-    if (!faellige.length) textTeile.push('Diese Woche ist keine Box fällig.');
+    const textTeile = [`${hallo},\n\n${s.tx('wochenBis', { datum: sonntagText })}`];
+    if (ohne.length) textTeile.push(`${s.T.achtung}: ${ohneText}`);
+    if (ueber.length) textTeile.push(`${s.T.abUeber.toLocaleUpperCase(s.T.locale)} (${ueber.length})\n\n${ueber.map((b) => boxText(b, heute, s, { mitPerson: true })).join('\n\n')}`);
+    if (woche.length) textTeile.push(`${s.T.abWoche.toLocaleUpperCase(s.T.locale)} (${woche.length})\n\n${woche.map((b) => boxText(b, heute, s, { mitPerson: true })).join('\n\n')}`);
+    if (!faellige.length) textTeile.push(s.T.keineFaellig);
     if (probleme.length) {
-      textTeile.push(`OFFENE PROBLEME (${probleme.length})\n\n${probleme.map((x) => `- ${x.box.title} (${x.box.code}): ${x.text}\n  ${appUrl}/box?id=${x.box.id}#notizen`).join('\n\n')}`);
+      textTeile.push(`${s.T.abProbleme.toLocaleUpperCase(s.T.locale)} (${probleme.length})\n\n${probleme.map((x) => `- ${x.box.title} (${x.box.code}): ${x.text}\n  ${appUrl}/box?id=${x.box.id}#notizen`).join('\n\n')}`);
     }
-    textTeile.push(`App: ${appUrl}\n\nViele Grüße\n${APP_NAME}`);
+    textTeile.push(`App: ${appUrl}\n\n${s.T.gruss}\n${APP_NAME}`);
 
     const abschnitt = (titel, farbe, liste) => liste.length ? `
       <h2 style="font-size:18px;margin:20px 0 4px;color:${farbe};">${esc(titel)} (${liste.length})</h2>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${liste.map((b) => boxHtml(b, heute, appUrl, { mitPerson: true })).join('')}</table>` : '';
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${liste.map((b) => boxHtml(b, heute, appUrl, s, { mitPerson: true })).join('')}</table>` : '';
+    const bisSonntag = faellige.length === 0 ? s.tx('bisSonntag0', { datum: sonntagText })
+      : faellige.length === 1 ? s.tx('bisSonntag1', { datum: sonntagText })
+        : s.tx('bisSonntagN', { datum: sonntagText, n: faellige.length });
 
     mails.push({
       an: p.email,
       name: p.full_name,
       art: 'admin',
+      sprache,
       boxen: faellige.length,
       betreff,
       text: textTeile.join('\n\n'),
-      html: rahmenHtml('Wochenübersicht', `
-        <p style="margin:0 0 8px;">Hallo ${esc(vorname)},</p>
-        <p style="margin:0 0 8px;">bis Sonntag, ${esc(datumOhneTag(sonntag))}, ${faellige.length === 0 ? 'ist keine Box fällig.' : faellige.length === 1 ? 'ist eine Box fällig.' : `sind ${faellige.length} Boxen fällig.`}</p>
-        ${ohne.length ? `<p style="margin:8px 0;padding:10px 12px;background:#fdecea;border-left:4px solid #b42318;border-radius:0 10px 10px 0;"><strong>${esc(anzahl(ohne.length, 'fällige Box hat', 'fällige Boxen haben'))} niemanden zugewiesen.</strong></p>` : ''}
-        ${abschnitt('Überfällig', '#b42318', ueber)}
-        ${abschnitt('Diese Woche fällig', '#b54708', woche)}
+      html: rahmenHtml(s.T.wochenTitel, `
+        <p style="margin:0 0 8px;">${esc(hallo)},</p>
+        <p style="margin:0 0 8px;">${esc(bisSonntag)}</p>
+        ${ohne.length ? `<p style="margin:8px 0;padding:10px 12px;background:#fdecea;border-left:4px solid #b42318;border-radius:0 10px 10px 0;"><strong>${esc(ohneText)}</strong></p>` : ''}
+        ${abschnitt(s.T.abUeber, '#b42318', ueber)}
+        ${abschnitt(s.T.abWoche, '#b54708', woche)}
         ${probleme.length ? `
-        <h2 style="font-size:18px;margin:20px 0 8px;color:#b42318;">Offene Probleme (${probleme.length})</h2>
+        <h2 style="font-size:18px;margin:20px 0 8px;color:#b42318;">${esc(s.T.abProbleme)} (${probleme.length})</h2>
         ${probleme.map((x) => `<div style="padding:10px 12px;margin-bottom:8px;background:#fdecea;border-left:4px solid #b42318;border-radius:0 10px 10px 0;">
           <a href="${esc(`${appUrl}/box?id=${x.box.id}#notizen`)}" style="font-weight:700;color:#17302c;">${esc(x.box.title)}</a> <span style="color:#4a5f5a;font-size:14px;">${esc(x.box.code)}</span>
           <div>${esc(x.text)}</div></div>`).join('')}` : ''}
-        <p style="margin:20px 0 0;"><a href="${esc(appUrl)}" style="display:inline-block;background:#1f5c55;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">App öffnen</a></p>`, appUrl),
+        ${knopf(appUrl, s).replace('margin:16px', 'margin:20px')}`, appUrl, s, sprache),
     });
   }
   return mails;
@@ -223,7 +288,7 @@ async function datenLaden() {
       .select('id, code, title, street, house_number, zip, city, lat, lng, assigned_to, assigned_name, next_due_at, due_status, status, open_problems')
       .eq('status', 'aktiv')
       .in('due_status', FAELLIG),
-    adminClient.from('profiles').select('id, full_name, email, role, notify_email, active'),
+    adminClient.from('profiles').select('id, full_name, email, role, notify_email, active, language'),
     adminClient.from('box_notes')
       .select('text, created_at, box:boxes!inner(id, title, code, status)')
       .eq('is_problem', true).eq('resolved', false).eq('box.status', 'aktiv')
