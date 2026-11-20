@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="QutîyaXeri">
+  <title>Standort – QutîyaXeri</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="inhalt" id="inhalt" hidden>
+    <p class="zurueck"><a href="/akquise" id="zurueck">Akquise</a></p>
+
+    <div class="seitenkopf">
+      <div>
+        <h1 id="titel">Standort</h1>
+        <p id="untertitel"></p>
+      </div>
+      <div class="kopfstatus">
+        <span class="akquise-status" id="statusAnzeige" hidden></span>
+      </div>
+    </div>
+
+    <div id="meldung" hidden></div>
+    <p class="meldung info" id="nurLesen" hidden>Nur der Admin oder die zuständige Person kann diesen Eintrag bearbeiten.</p>
+
+    <div class="tafel umwandeln" id="umwandelnBereich" hidden>
+      <h2>Zugesagt</h2>
+      <p id="umwandelnText">Daraus kann jetzt eine Spendenbox werden. Name, Adresse, Telefon und Position werden übernommen.</p>
+      <a class="knopf" id="umwandeln" href="/box?neu">In Box umwandeln</a>
+    </div>
+    <p class="meldung ok" id="boxHinweis" hidden>Aus diesem Standort wurde eine Box: <a id="boxLink" href="/boxen">Box ansehen</a></p>
+
+    <form id="formular" novalidate>
+      <fieldset class="tafel">
+        <legend>Standort</legend>
+        <div class="raster-2">
+          <div class="feld">
+            <label for="name">Name</label>
+            <input id="name" type="text" maxlength="120" required>
+            <small>Zum Beispiel „Bäckerei Yıldız“ oder „Familie Kaya“.</small>
+          </div>
+          <div class="feld">
+            <label for="location_type">Art des Standorts</label>
+            <select id="location_type">
+              <option value="laden">Laden</option>
+              <option value="privat">Privat (bei einem Mitglied)</option>
+              <option value="sonstiges">Sonstiges</option>
+            </select>
+          </div>
+          <div class="feld">
+            <label for="contact_person">Ansprechpartner <small>(freiwillig)</small></label>
+            <input id="contact_person" type="text" maxlength="120">
+          </div>
+          <div class="feld">
+            <label for="phone">Telefon <small>(freiwillig)</small></label>
+            <input id="phone" type="tel" maxlength="40">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="tafel">
+        <legend>Stand der Anfrage</legend>
+        <div class="raster-2">
+          <div class="feld">
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="angefragt">Angefragt</option>
+              <option value="spaeter">Später nochmal</option>
+              <option value="zugesagt">Zugesagt</option>
+              <option value="abgelehnt">Abgelehnt</option>
+            </select>
+          </div>
+          <div class="feld">
+            <label for="next_contact">Nächster Kontakt am</label>
+            <input id="next_contact" type="date">
+            <small>Steht dann in der Montags-Erinnerung der zuständigen Person.</small>
+          </div>
+          <div class="feld">
+            <label for="assigned_to">Zuständig</label>
+            <select id="assigned_to"><option value="">Niemand</option></select>
+            <small id="zustaendigHinweis"></small>
+          </div>
+        </div>
+        <div class="feld">
+          <label for="notes">Notizen zum Gespräch <small>(freiwillig)</small></label>
+          <textarea id="notes" rows="3" maxlength="2000"></textarea>
+          <small>Zum Beispiel „Inhaber kommt erst nach dem Urlaub wieder“ oder „will mit der Familie sprechen“.</small>
+        </div>
+      </fieldset>
+
+      <fieldset class="tafel">
+        <legend>Adresse und Karte</legend>
+        <div class="feld" id="linkBereich">
+          <label for="mapsLink">Komplette Adresse oder Google-Maps-Link einfügen <small>(freiwillig)</small></label>
+          <div class="link-zeile">
+            <input id="mapsLink" type="text" autocomplete="off" placeholder="z. B. Max-Muster-Straße 29 A, 50667 Köln">
+            <button class="knopf zweit" type="button" id="linkUebernehmen">Übernehmen</button>
+          </div>
+          <small id="linkHinweis">Die Adresse wird auf PLZ, Ort, Straße und Hausnummer verteilt. Bei einem Link aus Google Maps kommen Name und Position dazu.</small>
+        </div>
+        <div class="raster-adresse">
+          <div class="feld">
+            <label for="zip">PLZ</label>
+            <input id="zip" type="text" maxlength="5" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="feld">
+            <label for="city">Ort</label>
+            <input id="city" type="text" maxlength="80" autocomplete="off">
+          </div>
+        </div>
+        <div class="raster-strasse">
+          <div class="feld">
+            <label for="street">Straße</label>
+            <input id="street" type="text" maxlength="120" autocomplete="off">
+          </div>
+          <div class="feld">
+            <label for="house_number">Nr.</label>
+            <input id="house_number" type="text" maxlength="20" autocomplete="off">
+          </div>
+        </div>
+        <button class="knopf zweit" type="button" id="suchen">Adresse auf der Karte suchen</button>
+        <p class="kartenhinweis" id="kartenHinweis" aria-live="polite"></p>
+        <div class="karte" id="karte" role="application" aria-label="Karte mit der Position des Standorts. Pin verschieben oder auf die Karte tippen, um die Position zu ändern."></div>
+      </fieldset>
+
+      <div class="formular-fuss">
+        <button class="knopf" type="submit" id="speichern">Speichern</button>
+        <a class="textknopf" href="/akquise" id="abbrechen">Abbrechen</a>
+        <button class="knopf gefahr-leise" type="button" id="loeschen" hidden>Löschen …</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/js/standort.js"></script>
+</body>
+</html>

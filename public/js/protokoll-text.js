@@ -11,6 +11,11 @@ const FELDER = {
     notes: 'Hinweise', retired_at: 'Eingezogen am',
     consent_given: 'Einwilligung', consent_date: 'Eingewilligt am', consent_note: 'Art der Einwilligung', anonymized_at: 'Anonymisiert am',
   },
+  prospects: {
+    name: 'Name', location_type: 'Art des Standorts', contact_person: 'Ansprechpartner', phone: 'Telefon',
+    street: 'Straße', house_number: 'Nr.', zip: 'PLZ', city: 'Ort', lat: 'Position', lng: 'Position',
+    status: 'Status', assigned_to: 'Zuständig', next_contact: 'Nächster Kontakt am', notes: 'Notizen', box_id: 'Box', anonymized_at: 'Anonymisiert am',
+  },
   consent_signatures: { signer_name: 'Unterschrieben von', place: 'Ort', text_language: 'Sprache', signed_at: 'Unterschrieben am' },
   emptyings: { emptied_at: 'Geleert am', note: 'Anmerkung' },
   box_notes: { text: 'Text', is_problem: 'Problem', resolved: 'Erledigt' },
@@ -20,14 +25,15 @@ const FELDER = {
   },
 };
 
-const BEREICH = { boxes: 'Box', emptyings: 'Leerung', box_notes: 'Notiz', profiles: 'Benutzer', consent_signatures: 'Einwilligung' };
+const BEREICH = { boxes: 'Box', emptyings: 'Leerung', box_notes: 'Notiz', profiles: 'Benutzer', consent_signatures: 'Einwilligung', prospects: 'Akquise' };
 
 function wert(tabelle, feld, v, namen) {
   if (v === null || v === undefined || v === '') return '–';
   if (typeof v === 'boolean') return v ? t('ja') : t('nein');
   if (feld === 'assigned_to') return namen.person(v);
   if (feld === 'location_type') return t({ privat: 'Privat', laden: 'Laden', sonstiges: 'Sonstiges' }[v] || v);
-  if (feld === 'status') return t({ aktiv: 'aktiv', eingezogen: 'archiviert (eingezogen)' }[v] || v);
+  if (feld === 'status') return t({ aktiv: 'aktiv', eingezogen: 'archiviert (eingezogen)', angefragt: 'Angefragt', zugesagt: 'Zugesagt', abgelehnt: 'Abgelehnt', spaeter: 'Später nochmal' }[v] || v);
+  if (feld === 'box_id') return t('verknüpft');
   if (feld === 'role') return t(v === 'admin' ? 'Admin' : 'Vorstand');
   if (feld === 'language' || feld === 'text_language') return v === 'tr' ? 'Türkçe' : 'Deutsch';
   if (feld === 'interval_months') return t(Number(v) === 1 ? '{n} Monat' : '{n} Monate', { n: v });
@@ -104,6 +110,14 @@ export function eintragBeschreiben(e, namen) {
         satz = e.new_data?.active ? t('hat {name} wieder aktiviert', { name }) : t('hat {name} deaktiviert', { name });
         details = filtern(['Aktiv']);
       } else { satz = t('hat das Profil von {name} geändert', { name }); details = aenderungen(e, namen); }
+      break;
+    }
+    case 'prospects': {
+      const v = { name: d.name || t('Standort') };
+      if (e.action === 'insert') satz = t('hat den möglichen Standort „{name}“ eingetragen (Akquise)', v);
+      else if (e.action === 'delete') satz = t('hat den Akquise-Eintrag „{name}“ gelöscht', v);
+      else if (!e.old_data?.box_id && e.new_data?.box_id) { satz = t('hat aus „{name}“ eine Box angelegt', v); details = filtern(['Box', 'Status', 'Nächster Kontakt am']); }
+      else { satz = t('hat den Akquise-Eintrag „{name}“ geändert', v); details = aenderungen(e, namen); }
       break;
     }
     case 'consent_signatures': {

@@ -35,6 +35,12 @@ Es werden keine Spendenbeträge gespeichert.
 - Rolle in der App, gewählte Sprache, Einstellung zur E-Mail-Erinnerung
 - welche Boxen sie betreuen und wann sie welche Box geleert haben
 
+**Mögliche neue Standorte (Akquise):**
+
+- Name und Adresse des Ladens bzw. der Person
+- Ansprechpartner und Telefonnummer (freiwillig)
+- Stand der Anfrage, geplanter nächster Kontakt und Gesprächsnotizen
+
 **Änderungsprotokoll:** Jede Änderung an Boxen, Leerungen, Notizen und Benutzern wird mit Person und Zeitpunkt gespeichert. Das dient der Nachvollziehbarkeit und dem Schutz vor Missbrauch. Nur der Admin kann das Protokoll einsehen.
 
 ## 4. Rechtsgrundlage
@@ -57,6 +63,8 @@ Mit den Dienstleistern bestehen [Verträge zur Auftragsverarbeitung nach Art. 28
 ## 6. Speicherdauer
 
 Die Daten werden gespeichert, solange die Spendenbox steht. Wird eine Box eingezogen, werden Name, Telefonnummer und Notizen des Gastgebers nach 12 Monaten automatisch entfernt; bei Privatpersonen auch die genaue Adresse. Die Anzahl und Daten der Leerungen bleiben ohne Personenbezug für die Vereinsstatistik erhalten.
+
+Bei einer Absage (Akquise) werden Ansprechpartner, Telefonnummer und Notizen nach 12 Monaten automatisch entfernt, bei Privatpersonen auch Name und genaue Adresse.
 
 Konten von Vorstandsmitgliedern werden gelöscht, wenn sie die App nicht mehr nutzen sollen.
 

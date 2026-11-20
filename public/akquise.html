@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="QutîyaXeri">
+  <title>Akquise – QutîyaXeri</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="inhalt" id="inhalt" hidden>
+    <div class="seitenkopf">
+      <div>
+        <h1>Akquise</h1>
+        <p id="anzahl" aria-live="polite"></p>
+      </div>
+      <a class="knopf" href="/standort?neu">Standort vorschlagen</a>
+    </div>
+    <p class="seiten-hinweis">Neue Läden oder Personen, die vielleicht eine Spendenbox aufstellen. Sagt jemand zu, legt der Admin daraus eine Box an.</p>
+
+    <div id="meldung" hidden></div>
+
+    <form class="filterleiste" id="filter" role="search">
+      <div class="feld suche">
+        <label for="q" class="unsichtbar">Suchen</label>
+        <input id="q" type="search" placeholder="Name, Adresse, Ansprechpartner oder Person" autocomplete="off">
+      </div>
+      <div class="ue-chips" id="chips" role="group" aria-label="Status"></div>
+      <label class="schalter">
+        <input id="meine" type="checkbox">
+        Nur meine
+      </label>
+    </form>
+
+    <ul class="liste boxliste" id="liste"></ul>
+    <p class="leer" id="leer" hidden></p>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/akquise.js"></script>
+</body>
+</html>

@@ -197,6 +197,7 @@ export async function abmelden() {
 const ICONS = {
   start: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5',
   boxen: 'M4 8h16v12H4zM9 12h6M2.5 8 4 4h16l1.5 4',
+  akquise: 'M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21ZM12 7.5v6M9 10.5h6',
   benutzer: 'M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 19v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.15a3.5 3.5 0 0 1 0 6.7',
   profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0',
   protokoll: 'M12 8v4l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4',
@@ -219,11 +220,12 @@ function icon(name) {
   return svg;
 }
 
-/** Baut Kopfzeile und Navigation. aktiv = 'start' | 'boxen' | 'benutzer' | 'profil' */
+/** Baut Kopfzeile und Navigation. aktiv = 'start' | 'boxen' | 'akquise' | 'benutzer' | 'protokoll' | 'profil' */
 export function rahmen(profil, aktiv) {
   const punkte = [
     { id: 'start', href: '/', text: 'Übersicht' },
     { id: 'boxen', href: '/boxen', text: 'Boxen' },
+    { id: 'akquise', href: '/akquise', text: 'Akquise' },
     profil.role === 'admin' && { id: 'benutzer', href: '/benutzer', text: 'Benutzer' },
     profil.role === 'admin' && { id: 'protokoll', href: '/protokoll', text: 'Protokoll' },
     { id: 'profil', href: '/profil', text: 'Profil' },
@@ -231,7 +233,8 @@ export function rahmen(profil, aktiv) {
 
   const nav = el('nav', { class: 'navigation', 'aria-label': 'Hauptmenü' },
     punkte.map((p) => el('a', { href: p.href, 'aria-current': p.id === aktiv ? 'page' : null }, icon(p.id), p.text)),
-    el('button', { type: 'button', onclick: abmelden }, icon('abmelden'), 'Abmelden'),
+    // Auf dem Handy steht „Abmelden“ auf der Profil-Seite (sonst zu viele Punkte unten)
+    el('button', { type: 'button', class: 'nur-gross', onclick: abmelden }, icon('abmelden'), 'Abmelden'),
   );
 
   const kopf = el('header', { class: 'kopf' },

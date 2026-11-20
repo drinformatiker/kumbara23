@@ -126,6 +126,51 @@ function uebersichtAufbauen() {
   });
   karte.addLayer(gruppe);
 
+  // ---------- Akquise auf der Karte (an-/abschaltbar, eigenes Symbol) ----------
+
+  const akquiseEbene = L.layerGroup();
+  const akquiseSchalter = $('#akquiseZeigen');
+  let akquiseGeladen = false;
+
+  async function akquiseLaden() {
+    if (akquiseGeladen) return;
+    akquiseGeladen = true;
+    const { data, error } = await sb.from('prospects')
+      .select('id, name, status, box_id, lat, lng, street, house_number, zip, city, next_contact')
+      .in('status', ['angefragt', 'spaeter', 'zugesagt']).is('box_id', null)
+      .not('lat', 'is', null);
+    if (error) { meldung(box, 'fehler', fehlertext(error)); return; }
+    for (const p of data || []) {
+      const icon = L.divIcon({
+        className: 'ue-akquise-icon',
+        html: `<span class="ue-akquise-pin status-${p.status}"></span>`,
+        iconSize: [26, 26], iconAnchor: [13, 13],
+      });
+      const STATUS = { angefragt: t('Angefragt'), spaeter: t('Später nochmal'), zugesagt: t('Zugesagt') };
+      const inhalt = el('div', { class: 'ue-akquise-popup' },
+        el('strong', { translate: 'no' }, p.name),
+        el('span', {}, `${t('Akquise')}: ${STATUS[p.status]}`),
+        el('span', {}, adresse(p)),
+        el('a', { href: `/standort?id=${p.id}` }, t('Ansehen')),
+      );
+      L.marker([p.lat, p.lng], { icon, title: `${t('Akquise')}: ${p.name}`, alt: `${t('Akquise')}: ${p.name}`, keyboard: true, zIndexOffset: -100 })
+        .bindPopup(inhalt).addTo(akquiseEbene);
+    }
+  }
+
+  async function akquiseUmschalten() {
+    if (akquiseSchalter.checked) {
+      await akquiseLaden();
+      akquiseEbene.addTo(karte);
+    } else {
+      akquiseEbene.remove();
+    }
+    try { localStorage.setItem('qx-akquise-karte', akquiseSchalter.checked ? '1' : '0'); } catch { /* egal */ }
+  }
+  try { akquiseSchalter.checked = localStorage.getItem('qx-akquise-karte') === '1'; } catch { /* egal */ }
+  akquiseSchalter.addEventListener('change', akquiseUmschalten);
+  if (akquiseSchalter.checked) akquiseUmschalten();
+
   function pinIcon(b, gewaehlt = false) {
     const f = faelligkeit(b);
     return L.divIcon({

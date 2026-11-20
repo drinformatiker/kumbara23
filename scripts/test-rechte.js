@@ -358,6 +358,35 @@ async function main() {
     const exportKaputt = await call('/api/export/box/abc', { token: admin.token });
     pruefe('Auskunft: ungültige Kennung wird abgelehnt', exportKaputt.status === 400, `Status ${exportKaputt.status}`);
 
+    // ---------- Akquise ----------
+    const { data: pV, error: pVErr } = await vorstandAktiv.c.from('prospects')
+      .insert({ name: `Test-Laden ${kennung}`, location_type: 'laden', city: 'Köln', assigned_to: vId, next_contact: heute, created_by: a.user.id })
+      .select('id, created_by, status').single();
+    pruefe('Akquise: Vorstand schlägt Standort vor (Urheber setzt die Datenbank)', !pVErr && pV?.created_by === vId && pV?.status === 'angefragt', pVErr?.message);
+    const { error: pFremdErr } = await vorstandAktiv.c.from('prospects').insert({ name: 'Für andere', assigned_to: a.user.id });
+    pruefe('Akquise: Vorstand legt KEINEN Eintrag für andere an', !!pFremdErr, pFremdErr?.message);
+    const { data: pVUpd, error: pVUpdErr } = await vorstandAktiv.c.from('prospects').update({ status: 'spaeter', notes: 'Inhaber im Urlaub' }).eq('id', pV?.id).select('status');
+    pruefe('Akquise: Vorstand bearbeitet eigenen Eintrag', !pVUpdErr && pVUpd?.[0]?.status === 'spaeter', pVUpdErr?.message);
+    const { error: pZustErr } = await vorstandAktiv.c.from('prospects').update({ assigned_to: a.user.id }).eq('id', pV?.id);
+    pruefe('Akquise: Vorstand ändert die Zuständigkeit NICHT', pZustErr?.code === '42501', pZustErr?.code);
+    const { error: pBoxErr } = await vorstandAktiv.c.from('prospects').update({ box_id: eigeneBox.id }).eq('id', pV?.id);
+    pruefe('Akquise: Vorstand verknüpft KEINE Box', pBoxErr?.code === '42501', pBoxErr?.code);
+    const { data: pA } = await admin.c.from('prospects').insert({ name: `Admin-Laden ${kennung}`, assigned_to: a.user.id, status: 'zugesagt' }).select('id').single();
+    const { data: pFremdUpd } = await vorstandAktiv.c.from('prospects').update({ notes: 'gehackt' }).eq('id', pA?.id).select('id');
+    pruefe('Akquise: Vorstand ändert fremden Eintrag NICHT', (pFremdUpd || []).length === 0);
+    const { data: pSicht } = await vorstandAktiv.c.from('prospects').select('id').in('id', [pV?.id, pA?.id]);
+    pruefe('Akquise: Vorstand sieht alle Einträge', pSicht?.length === 2);
+    const { data: pVWeg } = await vorstandAktiv.c.from('prospects').delete().eq('id', pV?.id).select('id');
+    pruefe('Akquise: Vorstand löscht NICHT', (pVWeg || []).length === 0);
+    const { data: pUmw, error: pUmwErr } = await admin.c.from('prospects').update({ box_id: fremdeBox.id }).eq('id', pA?.id).select('box_id');
+    pruefe('Akquise: Admin verknüpft zugesagten Standort mit neuer Box', !pUmwErr && pUmw?.[0]?.box_id === fremdeBox.id, pUmwErr?.message);
+    const { data: pLog } = await admin.c.from('audit_log').select('action, changed_by').eq('table_name', 'prospects').eq('record_id', pV?.id);
+    pruefe('Akquise: Änderungen stehen im Protokoll', (pLog || []).length >= 2 && pLog.every((l) => l.changed_by === vId));
+    const { data: pAnon } = await createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts).from('prospects').select('id');
+    pruefe('Akquise: ohne Anmeldung nichts lesbar', (pAnon || []).length === 0);
+    const { data: pAWeg } = await admin.c.from('prospects').delete().in('id', [pV?.id, pA?.id]).select('id');
+    pruefe('Akquise: Admin löscht Einträge', pAWeg?.length === 2);
+
     // ---------- Archiv und Löschen ----------
     const { error: vArchivErr } = await vorstandAktiv.c.from('boxes').update({ status: 'eingezogen' }).eq('id', eigeneBox.id);
     pruefe('Vorstand archiviert KEINE Box', !!vArchivErr, vArchivErr?.message);
@@ -423,6 +452,28 @@ async function main() {
     const trV = trMails.find((m) => m.an === 'v@example.com');
     const trA = trMails.find((m) => m.an === 'a@example.com');
     pruefe('Mail auf Türkisch, wenn im Profil Türkçe gewählt', trV?.sprache === 'tr' && trV.betreff === 'QutîyaXeri: 2 kutu boşaltılacak (1 gecikmiş, 1 bu hafta)' && trV.text.includes('Merhaba Veli') && trV.html.includes('lang="tr"') && trA?.betreff.includes('haftalık özet'), trV?.betreff);
+
+    const kontakt = (id, wer, next_contact, extra = {}) => ({
+      id, name: `Laden ${id}`, city: 'Köln', contact_person: 'Herr K', phone: '0221 1', status: 'angefragt',
+      next_contact, assigned_to: wer, assigned_name: wer ? `Person ${wer}` : null, ...extra,
+    });
+    const akqMails = mailsBauen({
+      heute: '2026-11-16', appUrl: 'https://app.example', personen: leute, probleme: [],
+      boxen: [box('B6', 'spaeter', 'V')],
+      kontakte: [kontakt('K1', 'V', '2026-11-12'), kontakt('K2', 'V', '2026-11-22'), kontakt('K3', 'V', '2026-11-23'),
+        kontakt('K4', 'V', '2026-11-18', { status: 'abgelehnt' }), kontakt('K5', null, '2026-11-17')],
+    });
+    const akqV = akqMails.find((m) => m.an === 'v@example.com');
+    const akqA = akqMails.find((m) => m.an === 'a@example.com');
+    pruefe('Mail: nur Akquise-Kontakte fällig → eigene Mail mit Kontakten bis Sonntag',
+      akqV?.kontakte === 2 && akqV.betreff === 'QutîyaXeri: 2 Akquise-Kontakte diese Woche' && akqV.text.includes('Laden K1') && akqV.text.includes('Laden K2')
+      && !akqV.text.includes('Laden K3') && !akqV.text.includes('Laden K4') && akqV.html.includes('https://app.example/standort?id=K1'), akqV?.betreff);
+    pruefe('Mail: Admin-Übersicht nennt alle Akquise-Kontakte', akqA?.kontakte === 3 && akqA.text.includes('Laden K5') && akqA.betreff.includes('3 Akquise-Kontakte'), akqA?.betreff);
+    const mitBeidem = mailsBauen({
+      heute: '2026-11-16', appUrl: 'x', personen: leute, probleme: [],
+      boxen: [box('B1', 'ueberfaellig', 'V')], kontakte: [kontakt('K1', 'V', '2026-11-16')],
+    }).find((m) => m.an === 'v@example.com');
+    pruefe('Mail: Boxen und Akquise zusammen in einer Mail', mitBeidem?.betreff === 'QutîyaXeri: 1 Box leeren (1 überfällig), 1 Akquise-Kontakt' && mitBeidem.text.includes('AKQUISE: BITTE MELDEN'), mitBeidem?.betreff);
 
     const probe = await erinnerungSenden({ probelauf: true, log: () => {} });
     pruefe('Probelauf mit echten Daten läuft ohne Versand', probe.probelauf === true && Array.isArray(probe.mails));
@@ -492,7 +543,7 @@ async function main() {
     const { markdownZuHtml } = require('../src/markdown');
     pruefe('Markdown: HTML und javascript:-Links werden nicht ausgeführt',
       !markdownZuHtml('<img src=x onerror=alert(1)> [x](javascript:alert(1))').match(/<img|href="javascript/));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/akquise', '/js/akquise.js', '/js/akquise-text.js', '/standort', '/js/standort.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

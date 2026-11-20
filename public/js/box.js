@@ -7,6 +7,7 @@ const params = new URLSearchParams(location.search);
 const istNeu = params.has('neu');
 const boxId = params.get('id');
 
+let akquise = null;
 const { profil } = await anmeldungPruefen();
 const istAdmin = profil.role === 'admin';
 if (istNeu && !istAdmin) location.replace('/boxen');
@@ -92,6 +93,27 @@ if (istNeu) {
   $('#placed_at').value = heute();
   $('#interval_months').value = '3';
   $('#speichern').textContent = 'Box anlegen';
+
+  // Aus der Akquise: zugesagten Standort als neue Box übernehmen (/box?neu&akquise=ID)
+  if (params.get('akquise')) {
+    const { data: a } = await sb.from('prospects').select('*').eq('id', params.get('akquise')).maybeSingle();
+    if (a && !a.box_id) {
+      akquise = a;
+      $('#titel').textContent = t('Neue Box aus der Akquise');
+      $('#untertitel').textContent = t('Übernommen aus „{name}“. Bitte prüfen, Code und Zuständigkeit festlegen und speichern.', { name: a.name });
+      $('#title').value = a.name;
+      $('#location_type').value = a.location_type;
+      $('#host_phone').value = a.phone || '';
+      for (const f of ['street', 'house_number', 'zip', 'city']) $(`#${f}`).value = a[f] || '';
+      if (a.contact_person) $('#notes').value = t('Ansprechpartner: {name}', { name: a.contact_person });
+      if (a.assigned_to && [...$('#assigned_to').options].some((o) => o.value === a.assigned_to)) $('#assigned_to').value = a.assigned_to;
+      $('#zurueck').href = `/standort?id=${a.id}`;
+      $('#zurueck').textContent = t('Zurück zur Akquise');
+      $('#abbrechen').href = `/standort?id=${a.id}`;
+    } else if (a?.box_id) {
+      meldung(box, 'info', 'Aus diesem Standort wurde schon eine Box angelegt.');
+    }
+  }
 } else {
   document.title = `${daten.title} – QutîyaXeri`;
   $('#titel').textContent = daten.title;
@@ -320,8 +342,9 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(karte);
 
 let pin = null;
-let position = daten && Number.isFinite(daten.lat) ? { lat: daten.lat, lng: daten.lng } : null;
-let adresseGeaendert = istNeu;
+const startPunkt = daten || akquise;
+let position = startPunkt && Number.isFinite(startPunkt.lat) ? { lat: startPunkt.lat, lng: startPunkt.lng } : null;
+let adresseGeaendert = istNeu && !position;
 
 function hinweis(text, art = '') {
   const p = $('#kartenHinweis');
@@ -780,6 +803,11 @@ form.addEventListener('submit', async (e) => {
     if (!data?.length) {
       meldung(box, 'fehler', 'Nicht gespeichert: Dafür fehlt dir die Berechtigung.');
       return;
+    }
+
+    // Akquise-Eintrag mit der neuen Box verknüpfen
+    if (istNeu && akquise) {
+      await sb.from('prospects').update({ box_id: data[0].id, status: 'zugesagt', next_contact: null }).eq('id', akquise.id);
     }
 
     if (warnung) {

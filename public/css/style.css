@@ -105,7 +105,7 @@ a:hover { color: var(--petrol-dunkel); }
 
 /* ---------- Formulare ---------- */
 
-.feld { display: grid; gap: 6px; margin-bottom: var(--abstand); }
+.feld { display: grid; gap: 6px; margin-bottom: var(--abstand); align-content: start; }
 .feld label { font-weight: 700; }
 .feld small { color: var(--leise); }
 
@@ -765,6 +765,7 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Handy-Menü: Punkte dürfen schrumpfen (längere türkische Wörter, 6 Punkte beim Admin) */
 @media (max-width: 899px) {
+  .navigation .nur-gross { display: none; }
   .navigation a, .navigation button { min-width: 0; font-size: 0.74rem; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
   .kopf-rechts { gap: 8px; }
   .kopf .sprachwahl { min-height: 32px; padding: 2px 24px 2px 8px; font-size: 0.85rem; }
@@ -827,3 +828,35 @@ mark.platzhalter { background: var(--messing-hell); color: var(--tinte); padding
   .formblatt-unterschrift { grid-template-columns: 1fr 1.4fr; }
   a { color: inherit; text-decoration: none; }
 }
+
+/* ---------- Akquise ---------- */
+
+.seiten-hinweis { color: var(--leise); margin: -8px 0 16px; max-width: 46rem; }
+.akquise-status { display: inline-block; font-size: 0.85rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #e8eeeb; color: var(--tinte); }
+.akquise-status.status-angefragt { background: var(--messing-hell); }
+.akquise-status.status-spaeter { background: #e8eeeb; color: var(--leise); }
+.akquise-status.status-zugesagt { background: var(--gruen-hell); color: var(--gruen); }
+.akquise-status.status-abgelehnt { background: var(--rot-hell); color: var(--rot); }
+.ampel.akquise-punkt { border-radius: 3px; transform: rotate(45deg) scale(0.85); background: var(--messing); }
+.ampel.akquise-punkt.status-spaeter { background: #a9b8b2; }
+.ampel.akquise-punkt.status-zugesagt { background: var(--gruen); }
+.ampel.akquise-punkt.status-abgelehnt { background: var(--rot); }
+.umwandeln { border-left: 4px solid var(--gruen); }
+.umwandeln h2 { margin-top: 0; }
+.pin.pin-akquise { background: var(--messing); }
+.pin.pin-akquise::after { background: #fff; }
+
+/* Akquise auf der Übersichtskarte: Raute in Messing (deutlich anders als die Box-Tropfen) */
+.ue-akquise-icon { background: none; border: 0; }
+.ue-akquise-pin {
+  display: inline-block; width: 16px; height: 16px; flex: none;
+  background: var(--messing); border: 2px solid #fff; border-radius: 3px;
+  transform: rotate(45deg); box-shadow: 0 1px 4px rgba(23, 48, 44, 0.45);
+}
+.ue-akquise-icon .ue-akquise-pin { margin: 5px; }
+.ue-akquise-pin.status-spaeter { background: #a9b8b2; }
+.ue-akquise-pin.status-zugesagt { background: var(--gruen); }
+.ue-akquise-popup { display: grid; gap: 2px; font-family: var(--schrift); font-size: 0.9rem; }
+.ue-legende-akquise label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.ue-legende-akquise input { width: auto; min-height: 0; margin: 0; }
+.ue-legende-akquise .ue-akquise-pin { width: 11px; height: 11px; border-width: 1px; margin: 0 2px; }

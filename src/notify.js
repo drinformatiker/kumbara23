@@ -1,6 +1,7 @@
 // Wöchentliche E-Mail-Erinnerung (Montag 7:00, Europe/Berlin)
 // - Jede zuständige Person: ihre Boxen, die bis Sonntag fällig oder überfällig sind
 // - Admin: Gesamtübersicht inkl. nicht zugewiesener Boxen und offener Probleme
+// - Akquise: geplante Kontakte bis Sonntag (eigene bzw. beim Admin alle)
 // Wird vom Skript `npm run notify` und vom Zeitplan im Server benutzt.
 
 const nodemailer = require('nodemailer');
@@ -51,6 +52,10 @@ const TEXTE = {
     bisSonntag0: 'bis Sonntag, {datum}, ist keine Box fällig.', bisSonntag1: 'bis Sonntag, {datum}, ist eine Box fällig.', bisSonntagN: 'bis Sonntag, {datum}, sind {n} Boxen fällig.',
     ohne1: '{n} fällige Box hat niemanden zugewiesen.', ohneN: '{n} fällige Boxen haben niemanden zugewiesen.', achtung: 'ACHTUNG',
     abUeber: 'Überfällig', abWoche: 'Diese Woche fällig', abProbleme: 'Offene Probleme', keineFaellig: 'Diese Woche ist keine Box fällig.',
+    abAkquise: 'Akquise: bitte melden', kontakt1: 'Akquise-Kontakt', kontaktN: 'Akquise-Kontakte',
+    kontaktBetreff: '{app}: {anzahl} diese Woche', kontaktEinleitung: 'bei diesen möglichen neuen Standorten ist bis Sonntag, {datum}, ein Kontakt geplant:',
+    kontaktSeit: 'Kontakt geplant seit {datum}', kontaktAm: 'Kontakt geplant am {datum}', ansprechpartner: 'Ansprechpartner',
+    kontaktNachher: 'Nach dem Gespräch bitte in der App unter „Akquise“ den Stand eintragen',
   },
   tr: {
     locale: 'tr-TR',
@@ -67,6 +72,10 @@ const TEXTE = {
     bisSonntag0: 'pazar gününe ({datum}) kadar zamanı gelen kutu yok.', bisSonntag1: 'pazar gününe ({datum}) kadar bir kutunun zamanı geliyor.', bisSonntagN: 'pazar gününe ({datum}) kadar {n} kutunun zamanı geliyor.',
     ohne1: 'Zamanı gelen {n} kutuya kimse atanmamış.', ohneN: 'Zamanı gelen {n} kutuya kimse atanmamış.', achtung: 'DİKKAT',
     abUeber: 'Gecikmiş', abWoche: 'Bu hafta zamanı gelen', abProbleme: 'Açık sorunlar', keineFaellig: 'Bu hafta zamanı gelen kutu yok.',
+    abAkquise: 'Yeni yerler: lütfen iletişime geç', kontakt1: 'yeni yer görüşmesi', kontaktN: 'yeni yer görüşmesi',
+    kontaktBetreff: '{app}: bu hafta {anzahl}', kontaktEinleitung: 'bu olası yeni yerlerle pazar gününe ({datum}) kadar görüşme planlandı:',
+    kontaktSeit: '{datum} tarihinden beri görüşme bekliyor', kontaktAm: 'Planlanan görüşme: {datum}', ansprechpartner: 'İlgili kişi',
+    kontaktNachher: 'Görüşmeden sonra lütfen uygulamada „Akquise“ altında durumu kaydet',
   },
 };
 
@@ -173,6 +182,35 @@ function betreffPerson(boxen, s) {
   return `${APP_NAME}: ${s.tx('leeren', { anzahl: anzahl(boxen.length, s.T.box1, s.T.boxN), teile: teile.join(', ') })}`;
 }
 
+function kontaktZeit(k, heute, s) {
+  return k.next_contact < heute
+    ? s.tx('kontaktSeit', { datum: datumOhneTag(k.next_contact, s.T) })
+    : s.tx('kontaktAm', { datum: datumMitTag(k.next_contact, s.T) });
+}
+
+function kontaktWer(k, s) {
+  return [k.contact_person && `${s.T.ansprechpartner}: ${k.contact_person}`, k.phone].filter(Boolean).join(', ');
+}
+
+function kontaktText(k, heute, appUrl, s, { mitPerson = false } = {}) {
+  const zeilen = [`- ${k.name}${k.city ? ` (${k.city})` : ''}`];
+  if (kontaktWer(k, s)) zeilen.push(`  ${kontaktWer(k, s)}`);
+  zeilen.push(`  ${kontaktZeit(k, heute, s)}${mitPerson ? `, ${s.T.zustaendig}: ${k.assigned_name || s.T.niemandGross}` : ''}`);
+  zeilen.push(`  ${appUrl}/standort?id=${k.id}`);
+  return zeilen.join('\n');
+}
+
+function kontaktHtml(k, heute, appUrl, s, { mitPerson = false } = {}) {
+  const wer = kontaktWer(k, s);
+  return `
+  <tr><td style="padding:12px 0;border-top:1px solid #cbd6d0;">
+    <div style="font-weight:700;"><a href="${esc(`${appUrl}/standort?id=${k.id}`)}" style="color:#17302c;">${esc(k.name)}</a>${k.city ? `<span style="font-weight:400;color:#4a5f5a;font-size:14px;"> ${esc(k.city)}</span>` : ''}</div>
+    ${wer ? `<div style="color:#4a5f5a;">${esc(wer)}</div>` : ''}
+    <div style="font-weight:700;color:${k.next_contact < heute ? '#b42318' : '#b54708'};">${esc(kontaktZeit(k, heute, s))}</div>
+    ${mitPerson ? `<div style="color:#4a5f5a;">${esc(s.T.zustaendigGross)}: ${k.assigned_name ? esc(k.assigned_name) : `<strong style="color:#b42318;">${esc(s.T.niemand)}</strong>`}</div>` : ''}
+  </td></tr>`;
+}
+
 const knopf = (appUrl, s) => `<p style="margin:16px 0 0;"><a href="${esc(appUrl)}" style="display:inline-block;background:#1f5c55;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">${esc(s.T.appOeffnen)}</a></p>`;
 
 // ---------- Mails bauen (ohne Datenbank, gut testbar) ----------
@@ -186,36 +224,64 @@ const knopf = (appUrl, s) => `<p style="margin:16px 0 0;"><a href="${esc(appUrl)
  * @param {string} d.appUrl
  * @returns {Array<{an, name, art, sprache, betreff, text, html, boxen}>}
  */
-function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
+function mailsBauen({ boxen, personen, probleme, kontakte = [], heute, appUrl }) {
   const faellige = boxen.filter((b) => b.status === 'aktiv' && FAELLIG.includes(b.due_status)).sort(nachFaelligkeit);
   const empfaenger = personen.filter((p) => p.active && p.notify_email && p.email);
   const mails = [];
   const sonntag = tagPlus(wochenMontag(heute), 6);
+  // Akquise: offene Anfragen mit Kontakt bis Sonntag
+  const offeneKontakte = kontakte
+    .filter((k) => (k.status === 'angefragt' || k.status === 'spaeter') && k.next_contact && k.next_contact <= sonntag)
+    .sort((a, b) => a.next_contact.localeCompare(b.next_contact) || a.name.localeCompare(b.name, 'de'));
 
   // Persönliche Mails (Admins bekommen stattdessen die Übersicht)
   for (const p of empfaenger.filter((x) => x.role !== 'admin')) {
     const eigene = faellige.filter((b) => b.assigned_to === p.id);
-    if (!eigene.length) continue;
+    const eigeneKontakte = offeneKontakte.filter((k) => k.assigned_to === p.id);
+    if (!eigene.length && !eigeneKontakte.length) continue;
     const sprache = p.language === 'tr' ? 'tr' : 'de';
     const s = sprachText(sprache);
     const vorname = (p.full_name || '').split(' ')[0];
     const hallo = vorname ? s.tx('hallo', { name: vorname }) : s.tx('hallo0');
     const sonntagText = datumOhneTag(sonntag, s.T);
     const einleitung = eigene.length === 1 ? s.tx('einleitung1', { datum: sonntagText }) : s.tx('einleitungN', { n: eigene.length, datum: sonntagText });
-    const betreff = betreffPerson(eigene, s);
+    const kontaktAnzahl = anzahl(eigeneKontakte.length, s.T.kontakt1, s.T.kontaktN);
+    const betreff = eigene.length
+      ? betreffPerson(eigene, s) + (eigeneKontakte.length ? `, ${kontaktAnzahl}` : '')
+      : s.tx('kontaktBetreff', { app: APP_NAME, anzahl: kontaktAnzahl });
+    const boxTeilText = eigene.length
+      ? `${einleitung}\n\n${eigene.map((b) => boxText(b, heute, s)).join('\n\n')}\n\n${s.T.nachLeeren}: ${appUrl}\n\n`
+      : '';
+    const kontaktKopfText = eigene.length
+      ? s.T.abAkquise.toLocaleUpperCase(s.T.locale)
+      : s.tx('kontaktEinleitung', { datum: sonntagText });
+    const kontaktTeilText = eigeneKontakte.length
+      ? `${kontaktKopfText}\n\n${eigeneKontakte.map((k) => kontaktText(k, heute, appUrl, s)).join('\n\n')}\n\n${s.T.kontaktNachher}.\n\n`
+      : '';
+    const boxTeilHtml = eigene.length ? `
+        <p style="margin:0 0 12px;">${esc(einleitung)}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${eigene.map((b) => boxHtml(b, heute, appUrl, s)).join('')}</table>
+        <p style="margin:16px 0 0;">${esc(s.T.nachLeeren)}.</p>` : '';
+    const kontaktKopfHtml = eigene.length
+      ? `<h2 style="font-size:18px;margin:20px 0 4px;color:#1f5c55;">${esc(s.T.abAkquise)} (${eigeneKontakte.length})</h2>`
+      : `<p style="margin:0 0 12px;">${esc(s.tx('kontaktEinleitung', { datum: sonntagText }))}</p>`;
+    const kontaktTeilHtml = eigeneKontakte.length ? `
+        ${kontaktKopfHtml}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${eigeneKontakte.map((k) => kontaktHtml(k, heute, appUrl, s)).join('')}</table>
+        <p style="margin:12px 0 0;">${esc(s.T.kontaktNachher)}.</p>` : '';
     mails.push({
       an: p.email,
       name: p.full_name,
       art: 'person',
       sprache,
       boxen: eigene.length,
+      kontakte: eigeneKontakte.length,
       betreff,
-      text: `${hallo},\n\n${einleitung}\n\n${eigene.map((b) => boxText(b, heute, s)).join('\n\n')}\n\n${s.T.nachLeeren}: ${appUrl}\n\n${s.T.gruss}\n${APP_NAME}\n\n${s.T.fussText}`,
+      text: `${hallo},\n\n${boxTeilText}${kontaktTeilText}${s.T.gruss}\n${APP_NAME}\n\n${s.T.fussText}`,
       html: rahmenHtml(betreff.replace(`${APP_NAME}: `, ''), `
         <p style="margin:0 0 8px;">${esc(hallo)},</p>
-        <p style="margin:0 0 12px;">${esc(einleitung)}</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${eigene.map((b) => boxHtml(b, heute, appUrl, s)).join('')}</table>
-        <p style="margin:16px 0 0;">${esc(s.T.nachLeeren)}.</p>
+        ${boxTeilHtml}
+        ${kontaktTeilHtml}
         ${knopf(appUrl, s)}`, appUrl, s, sprache),
     });
   }
@@ -223,7 +289,7 @@ function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
   // Übersicht für Admins
   const ohne = faellige.filter((b) => !b.assigned_to);
   for (const p of empfaenger.filter((x) => x.role === 'admin')) {
-    if (!faellige.length && !probleme.length) continue;
+    if (!faellige.length && !probleme.length && !offeneKontakte.length) continue;
     const sprache = p.language === 'tr' ? 'tr' : 'de';
     const s = sprachText(sprache);
     const ueber = faellige.filter((b) => b.due_status === 'ueberfaellig');
@@ -231,7 +297,8 @@ function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
     const betreff = s.tx('wochenBetreff', {
       app: APP_NAME,
       anzahl: anzahl(faellige.length, s.T.box1, s.T.boxN),
-      probleme: probleme.length ? `, ${anzahl(probleme.length, s.T.problem1, s.T.problemN)}` : '',
+      probleme: (probleme.length ? `, ${anzahl(probleme.length, s.T.problem1, s.T.problemN)}` : '')
+        + (offeneKontakte.length ? `, ${anzahl(offeneKontakte.length, s.T.kontakt1, s.T.kontaktN)}` : ''),
     });
     const vorname = (p.full_name || '').split(' ')[0];
     const hallo = vorname ? s.tx('hallo', { name: vorname }) : s.tx('hallo0');
@@ -245,6 +312,9 @@ function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
     if (!faellige.length) textTeile.push(s.T.keineFaellig);
     if (probleme.length) {
       textTeile.push(`${s.T.abProbleme.toLocaleUpperCase(s.T.locale)} (${probleme.length})\n\n${probleme.map((x) => `- ${x.box.title} (${x.box.code}): ${x.text}\n  ${appUrl}/box?id=${x.box.id}#notizen`).join('\n\n')}`);
+    }
+    if (offeneKontakte.length) {
+      textTeile.push(`${s.T.abAkquise.toLocaleUpperCase(s.T.locale)} (${offeneKontakte.length})\n\n${offeneKontakte.map((k) => kontaktText(k, heute, appUrl, s, { mitPerson: true })).join('\n\n')}`);
     }
     textTeile.push(`App: ${appUrl}\n\n${s.T.gruss}\n${APP_NAME}`);
 
@@ -261,6 +331,7 @@ function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
       art: 'admin',
       sprache,
       boxen: faellige.length,
+      kontakte: offeneKontakte.length,
       betreff,
       text: textTeile.join('\n\n'),
       html: rahmenHtml(s.T.wochenTitel, `
@@ -274,6 +345,9 @@ function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
         ${probleme.map((x) => `<div style="padding:10px 12px;margin-bottom:8px;background:#fdecea;border-left:4px solid #b42318;border-radius:0 10px 10px 0;">
           <a href="${esc(`${appUrl}/box?id=${x.box.id}#notizen`)}" style="font-weight:700;color:#17302c;">${esc(x.box.title)}</a> <span style="color:#4a5f5a;font-size:14px;">${esc(x.box.code)}</span>
           <div>${esc(x.text)}</div></div>`).join('')}` : ''}
+        ${offeneKontakte.length ? `
+        <h2 style="font-size:18px;margin:20px 0 4px;color:#1f5c55;">${esc(s.T.abAkquise)} (${offeneKontakte.length})</h2>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${offeneKontakte.map((k) => kontaktHtml(k, heute, appUrl, s, { mitPerson: true })).join('')}</table>` : ''}
         ${knopf(appUrl, s).replace('margin:16px', 'margin:20px')}`, appUrl, s, sprache),
     });
   }
@@ -283,7 +357,7 @@ function mailsBauen({ boxen, personen, probleme, heute, appUrl }) {
 // ---------- Daten laden (service_role, nur serverseitig) ----------
 
 async function datenLaden() {
-  const [boxen, personen, probleme] = await Promise.all([
+  const [boxen, personen, probleme, kontakte] = await Promise.all([
     adminClient.from('boxes_overview')
       .select('id, code, title, street, house_number, zip, city, lat, lng, assigned_to, assigned_name, next_due_at, due_status, status, open_problems')
       .eq('status', 'aktiv')
@@ -293,10 +367,19 @@ async function datenLaden() {
       .select('text, created_at, box:boxes!inner(id, title, code, status)')
       .eq('is_problem', true).eq('resolved', false).eq('box.status', 'aktiv')
       .order('created_at'),
+    adminClient.from('prospects')
+      .select('id, name, city, contact_person, phone, status, next_contact, assigned_to, assigned:profiles!prospects_assigned_to_fkey(full_name)')
+      .in('status', ['angefragt', 'spaeter'])
+      .not('next_contact', 'is', null),
   ]);
-  const fehler = boxen.error || personen.error || probleme.error;
+  const fehler = boxen.error || personen.error || probleme.error || kontakte.error;
   if (fehler) throw fehler;
-  return { boxen: boxen.data, personen: personen.data, probleme: probleme.data };
+  return {
+    boxen: boxen.data,
+    personen: personen.data,
+    probleme: probleme.data,
+    kontakte: kontakte.data.map(({ assigned, ...k }) => ({ ...k, assigned_name: assigned?.full_name || null })),
+  };
 }
 
 // ---------- Versand ----------
