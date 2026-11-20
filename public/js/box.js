@@ -1,4 +1,4 @@
-import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, faelligkeit, adresse, datum, t, tn } from './core.js';
+import { sb, $, el, meldung, beschaeftigt, fehlertext, api, herunterladen, anmeldungPruefen, rahmen, faelligkeit, adresse, datum, t, tn } from './core.js';
 import { aktivitaetStarten } from './box-aktivitaet.js';
 import { adresseTeilen, strasseTeilen } from './adresse-teilen.js';
 import { eintragElement } from './protokoll-text.js';
@@ -17,7 +17,7 @@ $('#inhalt').hidden = false;
 
 const box = $('#meldung');
 const form = $('#formular');
-const FELDER = ['title', 'code', 'location_type', 'host_phone', 'street', 'house_number', 'zip', 'city', 'placed_at', 'interval_months', 'assigned_to', 'notes'];
+const FELDER = ['title', 'code', 'location_type', 'host_phone', 'street', 'house_number', 'zip', 'city', 'placed_at', 'interval_months', 'assigned_to', 'notes', 'consent_date', 'consent_note'];
 const PFLICHT = ['title', 'code', 'zip', 'city', 'street', 'placed_at'];
 
 // Zurück zur Liste mit den vorherigen Filtern
@@ -109,7 +109,24 @@ if (istNeu) {
     }
     feld.value = wert ?? '';
   }
+  $('#consent_given').checked = !!daten.consent_given;
+  const formularLink = `/einwilligung?id=${boxId}`;
+  $('#formularDrucken').href = formularLink;
+  $('#hinweisDrucken').href = formularLink;
+  $('#einwilligungHinweis').hidden = daten.consent_given || daten.status !== 'aktiv';
+  $('#zurEinwilligung').hidden = !darfBearbeiten;
+  if (istAdmin) {
+    $('#auskunft').hidden = false;
+    $('#auskunft').addEventListener('click', () => beschaeftigt($('#auskunft'), t('Wird erstellt …'), async () => {
+      try { await herunterladen(`/api/export/box/${boxId}`); } catch (err) { meldung(box, 'fehler', fehlertext(err)); }
+    }));
+  }
 }
+
+// Einwilligung: Datum vorschlagen, wenn der Haken gesetzt wird
+$('#consent_given').addEventListener('change', () => {
+  if ($('#consent_given').checked && !$('#consent_date').value) $('#consent_date').value = heute();
+});
 
 // Rechte in der Oberfläche abbilden (die Datenbank prüft trotzdem selbst)
 if (!darfBearbeiten) {
@@ -217,6 +234,13 @@ if (!istNeu && daten.status === 'eingezogen') {
   $('#archivHinweis').hidden = false;
   $('#archivText').textContent = `${daten.retired_at ? t('Diese Box ist archiviert (eingezogen am {datum}).', { datum: datum(daten.retired_at) }) : t('Diese Box ist archiviert.')} `
     + t('Sie erscheint nicht auf der Karte, in der Liste oder in den Erinnerungen. Leerungen und Notizen bleiben erhalten.');
+  if (daten.anonymized_at) {
+    $('#archivText').textContent += ' ' + t('Die Angaben zum Gastgeber wurden am {datum} anonymisiert (12 Monate nach dem Einziehen).', { datum: datum(daten.anonymized_at.slice(0, 10)) });
+  } else if (daten.retired_at) {
+    const [j, m, tag] = daten.retired_at.split('-').map(Number);
+    const frist = new Date(Date.UTC(j + 1, m - 1, tag)).toISOString().slice(0, 10);
+    $('#archivText').textContent += ' ' + t('Ab dem {datum} werden Name, Telefon und Hinweise des Gastgebers automatisch entfernt (Datenschutz).', { datum: datum(frist) });
+  }
   $('#reaktivieren').hidden = !istAdmin;
   $('#zurueck').href = '/boxen?archiv=1';
   $('#zurueck').textContent = 'Archiv';
@@ -725,6 +749,8 @@ form.addEventListener('submit', async (e) => {
     }
     zeile.code = zeile.code?.toUpperCase();
     zeile.interval_months = Number(zeile.interval_months);
+    zeile.consent_given = $('#consent_given').checked;
+    if (!zeile.consent_given) zeile.consent_date = null;
     zeile.lat = position ? position.lat : null;
     zeile.lng = position ? position.lng : null;
     if (!istAdmin) {
@@ -741,6 +767,9 @@ form.addEventListener('submit', async (e) => {
       if (error.code === '23505') {
         $('#code').setAttribute('aria-invalid', 'true');
         meldung(box, 'fehler', t('Den Code {code} gibt es schon. Bitte einen anderen wählen.', { code: zeile.code }));
+      } else if (error.code === '23514' && /consent/.test(error.message)) {
+        $('#consent_date').setAttribute('aria-invalid', 'true');
+        meldung(box, 'fehler', 'Das Datum der Einwilligung darf nicht in der Zukunft liegen.');
       } else if (error.code === '42501') {
         meldung(box, 'fehler', error.message || 'Dafür fehlt dir die Berechtigung.');
       } else {

@@ -76,6 +76,23 @@ export async function api(pfad, { method = 'GET', body } = {}) {
   return json;
 }
 
+// Datei von der eigenen API herunterladen (mit Anmelde-Token)
+export async function herunterladen(pfad) {
+  const { data } = await sb.auth.getSession();
+  const res = await fetch(pfad, { headers: data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {} });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new Error(json.fehler ? t(json.fehler) : t('Fehler {n}', { n: res.status }));
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] || 'download';
+  const url = URL.createObjectURL(await res.blob());
+  const a = el('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 // ---------- Boxen: Texte und Daten ----------
 
 export const STANDORTE = { privat: t('Privat'), laden: t('Laden'), sonstiges: t('Sonstiges') };

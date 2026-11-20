@@ -1,4 +1,4 @@
-import { sb, $, el, meldung, beschaeftigt, fehlertext, api, anmeldungPruefen, rahmen, t, tn } from './core.js';
+import { sb, $, el, meldung, beschaeftigt, fehlertext, api, herunterladen, anmeldungPruefen, rahmen, t, tn } from './core.js';
 
 const { profil: ich } = await anmeldungPruefen({ nurAdmin: true });
 rahmen(ich, 'benutzer');
@@ -94,6 +94,7 @@ function zeile(p) {
       p.active ? el('label', { class: 'schalter' }, mails, 'Erinnerungen') : null,
       status,
       neuesPw,
+      el('button', { type: 'button', class: 'textknopf', onclick: (e) => auskunft(p, e.currentTarget) }, 'Daten herunterladen (Auskunft)'),
     ),
   );
 
@@ -126,6 +127,16 @@ async function aendern(p, changes, okText) {
     meldung(box, 'fehler', fehlertext(err));
   }
   await laden();
+}
+
+async function auskunft(p, knopf) {
+  await beschaeftigt(knopf, t('Wird erstellt …'), async () => {
+    try {
+      await herunterladen(`/api/export/benutzer/${p.id}`);
+    } catch (err) {
+      meldung(box, 'fehler', fehlertext(err));
+    }
+  });
 }
 
 async function startpasswort(p) {

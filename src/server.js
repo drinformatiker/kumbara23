@@ -5,6 +5,8 @@ const express = require('express');
 const { SUPABASE_URL, SUPABASE_ANON_KEY } = require('./supabase');
 const adminUsers = require('./routes/admin-users');
 const geocode = require('./routes/geocode');
+const inhalt = require('./routes/inhalt');
+const datenexport = require('./routes/export');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3100;
@@ -47,6 +49,8 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/admin/users', adminUsers);
 app.use('/api/geocode', geocode);
+app.use('/api/inhalt', inhalt);
+app.use('/api/export', datenexport);
 
 // Unbekannte API-Pfade → 404 als JSON
 app.use('/api', (req, res) => {

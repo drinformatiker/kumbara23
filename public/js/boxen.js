@@ -17,12 +17,12 @@ if (archiv) {
   $('#archivLink').href = '/boxen';
   $('#archivLink').textContent = 'Zurück zu den aktiven Boxen';
 }
-const felder = ['q', 'faellig', 'person', 'typ', 'stadt', 'sort', 'probleme'];
+const felder = ['q', 'faellig', 'person', 'typ', 'stadt', 'sort', 'probleme', 'einwilligung'];
 const REIHENFOLGE = { ueberfaellig: 0, diese_woche: 1, spaeter: 2, eingezogen: 3 };
 
 const { data, error } = await sb
   .from('boxes_overview')
-  .select('id, code, title, location_type, street, house_number, zip, city, assigned_to, assigned_name, next_due_at, due_status, today, open_problems, lat, lng, retired_at')
+  .select('id, code, title, location_type, street, house_number, zip, city, assigned_to, assigned_name, next_due_at, due_status, today, open_problems, lat, lng, retired_at, consent_given')
   .eq('status', archiv ? 'eingezogen' : 'aktiv');
 
 // Anzahl im Archiv für den Link unter der Liste
@@ -63,6 +63,7 @@ function werte() {
     stadt: $('#stadt').value,
     sort: $('#sort').value,
     probleme: $('#probleme').checked,
+    einwilligung: $('#einwilligung').checked,
   };
 }
 
@@ -78,6 +79,7 @@ function passt(b, w) {
   if (w.typ && b.location_type !== w.typ) return false;
   if (w.stadt && b.city !== w.stadt) return false;
   if (w.probleme && !b.open_problems) return false;
+  if (w.einwilligung && b.consent_given) return false;
   return true;
 }
 
@@ -107,6 +109,7 @@ function zeile(b) {
           ? el('span', { class: 'problem' }, tn(b.open_problems, '{n} offenes Problem', '{n} offene Probleme'))
           : null,
         !Number.isFinite(b.lat) ? el('span', { class: 'hinweis-klein' }, 'Nicht auf der Karte') : null,
+        !b.consent_given && !archiv ? el('span', { class: 'hinweis-klein einwilligung-fehlt' }, 'Einwilligung fehlt') : null,
       ),
     ),
   );
@@ -142,7 +145,7 @@ function zeigen() {
         : tn(alle.length, '{n} aktive Box', '{n} aktive Boxen'))
     : t('{a} von {b} Boxen', { a: treffer.length, b: alle.length });
 
-  const aktiveFilter = ['faellig', 'person', 'typ', 'stadt'].filter((f) => w[f]).length + (w.probleme ? 1 : 0);
+  const aktiveFilter = ['faellig', 'person', 'typ', 'stadt'].filter((f) => w[f]).length + (w.probleme ? 1 : 0) + (w.einwilligung ? 1 : 0);
   $('#filterAnzahl').textContent = aktiveFilter ? t('({n} aktiv)', { n: aktiveFilter }) : '';
 
   // Filter in der Adresszeile merken

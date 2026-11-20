@@ -166,6 +166,10 @@ input[aria-invalid="true"] { border-color: var(--rot); }
 .meldung.fehler { background: var(--rot-hell); border-color: var(--rot); }
 .meldung.ok { background: var(--gruen-hell); border-color: var(--gruen); }
 .meldung.info { background: var(--messing-hell); border-color: var(--messing); }
+.meldung.warnung { background: #fdf0e6; border-color: var(--orange); }
+.einwilligung-hinweis p { margin: 0; }
+.einwilligung-links { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 4px 0 0; }
+.einwilligung-hinweis p + p { margin-top: 6px; }
 
 /* ---------- Anmeldeseiten ---------- */
 
@@ -346,6 +350,7 @@ form .schalter { margin-bottom: 20px; }
 .problem { font-size: 0.9rem; font-weight: 700; color: var(--rot); }
 .problem::before { content: "⚠ "; }
 .hinweis-klein { font-size: 0.85rem; color: var(--leise); }
+.hinweis-klein.einwilligung-fehlt { color: var(--orange); }
 
 .filterleiste { margin-bottom: 16px; }
 .filterleiste .suche { margin-bottom: 8px; }
@@ -763,4 +768,46 @@ a.problem { text-decoration: underline; text-underline-offset: 3px; }
   .navigation a, .navigation button { min-width: 0; font-size: 0.74rem; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
   .kopf-rechts { gap: 8px; }
   .kopf .sprachwahl { min-height: 32px; padding: 2px 24px 2px 8px; font-size: 0.85rem; }
+}
+
+/* ---------- Textseiten (Datenschutz, Einwilligungsformular) ---------- */
+
+.seite-text .inhalt { padding-bottom: 48px; }
+.text-seite-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin: 0 0 24px; }
+.rechtstext { max-width: 46rem; line-height: 1.6; }
+.rechtstext h1 { margin: 0 0 16px; }
+.rechtstext h2 { font-size: 1.25rem; margin: 28px 0 8px; }
+.rechtstext h3 { font-size: 1.1rem; margin: 20px 0 6px; }
+.rechtstext p, .rechtstext ul, .rechtstext ol { margin: 0 0 12px; }
+.rechtstext li { margin-bottom: 4px; }
+.rechtstext a { overflow-wrap: anywhere; }
+mark.platzhalter { background: var(--messing-hell); color: var(--tinte); padding: 0 3px; border-radius: 4px; box-shadow: inset 0 -2px 0 var(--messing); }
+
+/* Einwilligungsformular */
+.druck-leiste { margin-bottom: 24px; }
+.druck-knoepfe { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin: 12px 0; }
+.druck-sprache { display: grid; gap: 4px; font-weight: 700; }
+.druck-sprache select { width: auto; }
+.formblatt { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius-gross); padding: 28px 24px; max-width: 46rem; }
+.formblatt-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; font-weight: 700; }
+.formblatt h2 { font-size: 1.3rem; margin: 0 0 20px; }
+.formblatt-felder { display: grid; grid-template-columns: max-content 1fr; gap: 14px 16px; margin: 0 0 24px; }
+.formblatt-felder dt { font-weight: 700; }
+.formblatt-felder dd { margin: 0; border-bottom: 1px solid var(--tinte); min-height: 1.6em; overflow-wrap: anywhere; }
+.formblatt-unterschrift { display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px; margin-top: 48px; }
+.formblatt-unterschrift div { display: grid; gap: 4px; font-size: 0.9rem; }
+.formblatt-unterschrift .linie { display: block; border-bottom: 1px solid var(--tinte); height: 2.4em; }
+@media (max-width: 520px) {
+  .formblatt { padding: 20px 16px; }
+  .formblatt-unterschrift { grid-template-columns: 1fr; gap: 20px; }
+}
+
+@media print {
+  .kopf, .navigation, .nicht-drucken, .text-seite-kopf, .meldung { display: none !important; }
+  body { background: #fff; }
+  .inhalt { padding: 0 !important; max-width: none; }
+  mark.platzhalter { box-shadow: none; background: none; }
+  .formblatt { border: 0; padding: 0; max-width: none; font-size: 11.5pt; }
+  .formblatt-unterschrift { grid-template-columns: 1fr 1.4fr; }
+  a { color: inherit; text-decoration: none; }
 }

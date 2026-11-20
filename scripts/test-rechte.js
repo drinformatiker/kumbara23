@@ -304,6 +304,40 @@ async function main() {
     const { data: vBoxLog } = await vorstandAktiv.c.from('audit_log').select('id').or(boxFilter);
     pruefe('Vorstand sieht den Box-Verlauf NICHT', (vBoxLog || []).length === 0);
 
+    // ---------- Datenschutz: Einwilligung, Anonymisierung, Auskunft ----------
+    const { data: ohneEinw } = await vorstandAktiv.c.from('boxes_overview').select('consent_given').eq('id', eigeneBox.id).single();
+    pruefe('Neue Box: Einwilligung zunächst nicht eingetragen', ohneEinw?.consent_given === false);
+    const { data: einw, error: einwErr } = await vorstandAktiv.c.from('boxes')
+      .update({ consent_given: true, consent_date: heute, consent_note: 'unterschrieben' }).eq('id', eigeneBox.id).select('consent_given, consent_date');
+    pruefe('Zuständiger trägt Einwilligung ein', !einwErr && einw?.[0]?.consent_given === true && einw?.[0]?.consent_date === heute, einwErr?.message);
+    const { error: einwZukunftErr } = await admin.c.from('boxes').update({ consent_date: tagVersetzt(30) }).eq('id', eigeneBox.id);
+    pruefe('Einwilligungsdatum in der Zukunft wird abgelehnt', einwZukunftErr?.code === '23514', einwZukunftErr?.code);
+    const { error: einwFremdErr, data: einwFremd } = await vorstandAktiv.c.from('boxes').update({ consent_given: true }).eq('id', fremdeBox.id).select('id');
+    pruefe('Vorstand trägt bei fremder Box KEINE Einwilligung ein', !!einwFremdErr || (einwFremd || []).length === 0);
+    const { error: anonSetzenErr } = await admin.c.from('boxes').update({ anonymized_at: new Date().toISOString() }).eq('id', eigeneBox.id);
+    pruefe('Anonymisierungsdatum kann auch der Admin nicht setzen', anonSetzenErr?.code === '42501', anonSetzenErr?.code);
+    const { error: rpcErr } = await admin.c.rpc('boxen_anonymisieren', { stichtag: '2100-01-01' });
+    pruefe('Anonymisierung lässt sich nicht über die API auslösen', !!rpcErr, rpcErr?.message);
+
+    const exportOhne = await call(`/api/export/box/${eigeneBox.id}`);
+    pruefe('Auskunft (Export) nur angemeldet', exportOhne.status === 401, `Status ${exportOhne.status}`);
+    const exportV = await call(`/api/export/box/${eigeneBox.id}`, { token: vorstandAktiv.token });
+    pruefe('Vorstand darf KEINE Auskunft herunterladen', exportV.status === 403, `Status ${exportV.status}`);
+    const exportVB = await call(`/api/export/benutzer/${a.user.id}`, { token: vorstandAktiv.token });
+    pruefe('Vorstand darf KEINE Benutzer-Auskunft herunterladen', exportVB.status === 403, `Status ${exportVB.status}`);
+    const exportBox = await fetch(`${BASE}/api/export/box/${eigeneBox.id}`, { headers: { Authorization: `Bearer ${admin.token}` } });
+    const exportBoxJson = await exportBox.json().catch(() => ({}));
+    pruefe('Admin lädt Auskunft zur Box (Box, Leerungen, Notizen, Protokoll)',
+      exportBox.status === 200 && /attachment; filename="qutiyaxeri-auskunft-/.test(exportBox.headers.get('content-disposition') || '')
+      && exportBoxJson.box?.id === eigeneBox.id && exportBoxJson.notizen?.length >= 1 && exportBoxJson.aenderungsprotokoll?.length >= 1,
+      `Status ${exportBox.status}`);
+    const exportBen = await call(`/api/export/benutzer/${vId}`, { token: admin.token });
+    pruefe('Admin lädt Auskunft zum Vorstand (Profil, Boxen, Leerungen, Notizen)',
+      exportBen.status === 200 && exportBen.json.profil?.id === vId && exportBen.json.zustaendig_fuer_boxen?.length >= 1 && exportBen.json.geschriebene_notizen?.length >= 1,
+      `Status ${exportBen.status} ${exportBen.json.fehler || ''}`);
+    const exportKaputt = await call('/api/export/box/abc', { token: admin.token });
+    pruefe('Auskunft: ungültige Kennung wird abgelehnt', exportKaputt.status === 400, `Status ${exportKaputt.status}`);
+
     // ---------- Archiv und Löschen ----------
     const { error: vArchivErr } = await vorstandAktiv.c.from('boxes').update({ status: 'eingezogen' }).eq('id', eigeneBox.id);
     pruefe('Vorstand archiviert KEINE Box', !!vArchivErr, vArchivErr?.message);
@@ -406,7 +440,16 @@ async function main() {
     // Seiten
     const cfg = await fetch(`${BASE}/config.js`).then((r) => r.text());
     pruefe('config.js enthält keinen Secret Key', !cfg.includes(SUPABASE_SERVICE_ROLE_KEY) && cfg.includes(SUPABASE_ANON_KEY));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
+    const ds = await call('/api/inhalt/datenschutz');
+    pruefe('Datenschutzerklärung ohne Anmeldung abrufbar', ds.status === 200 && ds.json.html?.includes('<h1>') && !ds.json.html.includes('<script'), `Status ${ds.status}`);
+    const dsTr = await call('/api/inhalt/einwilligung?sprache=tr');
+    pruefe('Einwilligungstext auf Türkisch', dsTr.status === 200 && dsTr.json.sprache === 'tr', `Status ${dsTr.status}`);
+    const dsFremd = await call('/api/inhalt/..%2F.env');
+    pruefe('Inhalte: nur erlaubte Texte, keine anderen Dateien', dsFremd.status === 404 && !JSON.stringify(dsFremd.json).includes('SUPABASE'), `Status ${dsFremd.status}`);
+    const { markdownZuHtml } = require('../src/markdown');
+    pruefe('Markdown: HTML und javascript:-Links werden nicht ausgeführt',
+      !markdownZuHtml('<img src=x onerror=alert(1)> [x](javascript:alert(1))').match(/<img|href="javascript/));
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

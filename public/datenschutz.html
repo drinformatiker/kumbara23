@@ -11,12 +11,17 @@
   <title>Datenschutz – QutîyaXeri</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
-  <main class="inhalt">
-    <p><a class="marke" href="/login"><span class="schlitz" aria-hidden="true"></span>QutîyaXeri</a></p>
-    <h1>Datenschutz</h1>
-    <p>Die Datenschutzerklärung des Vereins wird hier noch ergänzt.</p>
-    <p><a href="/login">Zur Anmeldung</a></p>
+<body class="seite-text">
+  <main class="inhalt text-seite">
+    <p class="text-seite-kopf">
+      <a class="marke" href="/"><span class="schlitz" aria-hidden="true"></span>QutîyaXeri</a>
+      <a href="/">Zurück zur App</a>
+    </p>
+    <div id="meldung" hidden></div>
+    <article id="text" class="rechtstext" translate="no" aria-busy="true">
+      <p>Wird geladen …</p>
+    </article>
   </main>
+  <script type="module" src="/js/datenschutz.js"></script>
 </body>
 </html>

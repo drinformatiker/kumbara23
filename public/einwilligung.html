@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="QutîyaXeri">
+  <title>Einwilligungsformular – QutîyaXeri</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="seite-text">
+  <main class="inhalt" id="inhalt" hidden>
+    <div class="nicht-drucken druck-leiste">
+      <p class="zurueck"><a href="/boxen" id="zurueck">Zurück</a></p>
+      <h1>Einwilligungsformular</h1>
+      <p>Zum Ausdrucken und Unterschreiben lassen. Danach an der Box eintragen: Haken „einverstanden“, Datum und „unterschrieben, liegt im Ordner“.</p>
+      <div class="druck-knoepfe">
+        <button class="knopf" type="button" id="drucken">Drucken</button>
+        <label class="druck-sprache">Sprache des Formulars
+          <select id="formSprache">
+            <option value="de" translate="no">Deutsch</option>
+            <option value="tr" translate="no">Türkçe</option>
+          </select>
+        </label>
+        <a id="leer" href="/einwilligung" hidden>Leeres Formular</a>
+      </div>
+      <div id="meldung" hidden></div>
+    </div>
+
+    <article class="formblatt" id="formblatt" translate="no">
+      <header class="formblatt-kopf">
+        <span class="marke"><span class="schlitz" aria-hidden="true"></span>QutîyaXeri</span>
+        <span id="fbCode"></span>
+      </header>
+      <h2 id="fbTitel"></h2>
+      <dl class="formblatt-felder" id="fbFelder"></dl>
+      <div class="rechtstext" id="fbText"></div>
+      <div class="formblatt-unterschrift">
+        <div><span class="linie"></span><span id="fbOrt"></span></div>
+        <div><span class="linie"></span><span id="fbUnterschrift"></span></div>
+      </div>
+    </article>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/einwilligung.js"></script>
+</body>
+</html>

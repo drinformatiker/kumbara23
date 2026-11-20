@@ -32,6 +32,10 @@
       <p id="archivText"></p>
       <button class="knopf zweit klein" type="button" id="reaktivieren" hidden>Wieder aktivieren</button>
     </div>
+    <div class="meldung warnung einwilligung-hinweis" id="einwilligungHinweis" hidden>
+      <p>Für diese Box ist keine Einwilligung des Gastgebers eingetragen.</p>
+      <p><a href="#fsEinwilligung" id="zurEinwilligung">Einwilligung eintragen</a> · <a id="hinweisDrucken" href="/einwilligung" target="_blank" rel="noopener">Formular drucken</a></p>
+    </div>
     <p class="meldung info" id="nurLesen" hidden>Nur der Admin oder die zuständige Person kann diese Box bearbeiten.</p>
 
     <section class="tafel" id="leerungen" aria-labelledby="leerungenTitel" hidden>
@@ -178,6 +182,29 @@
           <textarea id="notes" rows="3" maxlength="2000"></textarea>
           <small>Zum Beispiel „Box steht hinter der Kasse, Schlüssel bei Frau Müller“.</small>
         </div>
+      </fieldset>
+
+      <fieldset class="tafel" id="fsEinwilligung">
+        <legend>Einwilligung (Datenschutz)</legend>
+        <label class="schalter">
+          <input type="checkbox" id="consent_given">
+          <span>Der Gastgeber bzw. Laden ist einverstanden, dass seine Angaben gespeichert werden</span>
+        </label>
+        <div class="raster-2">
+          <div class="feld">
+            <label for="consent_date">Eingewilligt am</label>
+            <input id="consent_date" type="date">
+          </div>
+          <div class="feld">
+            <label for="consent_note">Wie liegt die Einwilligung vor? <small>(freiwillig)</small></label>
+            <input id="consent_note" type="text" maxlength="300">
+            <small>Zum Beispiel „unterschrieben, liegt im Ordner“ oder „mündlich“.</small>
+          </div>
+        </div>
+        <p class="einwilligung-links">
+          <a id="formularDrucken" href="/einwilligung" target="_blank" rel="noopener">Einwilligungsformular drucken</a>
+          <button class="textknopf" type="button" id="auskunft" hidden>Alle Daten zu dieser Box herunterladen (Auskunft)</button>
+        </p>
       </fieldset>
 
       <div class="formular-fuss">
