@@ -319,6 +319,25 @@ async function main() {
     const { error: rpcErr } = await admin.c.rpc('boxen_anonymisieren', { stichtag: '2100-01-01' });
     pruefe('Anonymisierung lässt sich nicht über die API auslösen', !!rpcErr, rpcErr?.message);
 
+    // Unterschrift am Handy
+    const bild = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    const { data: sig, error: sigErr } = await vorstandAktiv.c.from('consent_signatures')
+      .upsert({ box_id: eigeneBox.id, signer_name: 'Gastgeber Test', place: 'Köln', signature: bild, text_html: '<p>Text</p>', text_language: 'tr', created_by: a.user.id })
+      .select('created_by, signer_name').single();
+    pruefe('Zuständiger speichert Unterschrift, Urheber setzt die Datenbank', !sigErr && sig?.created_by === vId, sigErr?.message || JSON.stringify(sig));
+    const { error: sigFremdErr } = await vorstandAktiv.c.from('consent_signatures').insert({ box_id: fremdeBox.id, signer_name: 'X', signature: bild });
+    pruefe('Vorstand speichert KEINE Unterschrift bei fremder Box', !!sigFremdErr, sigFremdErr?.message);
+    const { error: sigFalschErr } = await admin.c.from('consent_signatures').insert({ box_id: fremdeBox.id, signer_name: 'X', signature: '<svg onload=alert(1)>' });
+    pruefe('Unterschrift nur als PNG-Bild', sigFalschErr?.code === '23514', sigFalschErr?.code);
+    await admin.c.from('consent_signatures').insert({ box_id: fremdeBox.id, signer_name: 'Fremd', signature: bild });
+    const { data: sigSicht } = await vorstandAktiv.c.from('consent_signatures').select('box_id');
+    pruefe('Vorstand sieht nur Unterschriften seiner eigenen Boxen', (sigSicht || []).every((r) => r.box_id !== fremdeBox.id) && (sigSicht || []).some((r) => r.box_id === eigeneBox.id));
+    const { data: sigLog } = await admin.c.from('audit_log').select('new_data, changed_by').eq('table_name', 'consent_signatures').eq('record_id', eigeneBox.id);
+    pruefe('Protokoll: Unterschrift erfasst, aber ohne Bild und Text', sigLog?.length >= 1 && sigLog.every((l) => !('signature' in (l.new_data || {})) && !('text_html' in (l.new_data || {}))) && sigLog[0].changed_by === vId);
+    const anonUnterschrift = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts);
+    const { data: sigAnon } = await anonUnterschrift.from('consent_signatures').select('box_id');
+    pruefe('Ohne Anmeldung keine Unterschriften lesbar', (sigAnon || []).length === 0);
+
     const exportOhne = await call(`/api/export/box/${eigeneBox.id}`);
     pruefe('Auskunft (Export) nur angemeldet', exportOhne.status === 401, `Status ${exportOhne.status}`);
     const exportV = await call(`/api/export/box/${eigeneBox.id}`, { token: vorstandAktiv.token });
@@ -329,7 +348,8 @@ async function main() {
     const exportBoxJson = await exportBox.json().catch(() => ({}));
     pruefe('Admin lädt Auskunft zur Box (Box, Leerungen, Notizen, Protokoll)',
       exportBox.status === 200 && /attachment; filename="qutiyaxeri-auskunft-/.test(exportBox.headers.get('content-disposition') || '')
-      && exportBoxJson.box?.id === eigeneBox.id && exportBoxJson.notizen?.length >= 1 && exportBoxJson.aenderungsprotokoll?.length >= 1,
+      && exportBoxJson.box?.id === eigeneBox.id && exportBoxJson.notizen?.length >= 1 && exportBoxJson.aenderungsprotokoll?.length >= 1
+      && exportBoxJson.einwilligung_unterschrift?.signature?.startsWith('data:image/png'),
       `Status ${exportBox.status}`);
     const exportBen = await call(`/api/export/benutzer/${vId}`, { token: admin.token });
     pruefe('Admin lädt Auskunft zum Vorstand (Profil, Boxen, Leerungen, Notizen)',

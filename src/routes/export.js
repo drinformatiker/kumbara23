@@ -35,9 +35,10 @@ router.get('/box/:id', async (req, res, next) => {
     const box = pruefen(await db.from('boxes').select('*').eq('id', id).maybeSingle());
     if (!box) return res.status(404).json({ fehler: 'Diese Box gibt es nicht (mehr).' });
 
-    const [leerungen, notizen, protokoll] = await Promise.all([
+    const [leerungen, notizen, unterschrift, protokoll] = await Promise.all([
       db.from('emptyings').select('emptied_at, note, created_at').eq('box_id', id).order('emptied_at'),
       db.from('box_notes').select('text, is_problem, resolved, created_at, resolved_at').eq('box_id', id).order('created_at'),
+      db.from('consent_signatures').select('signer_name, place, signed_at, text_language, text_html, signature').eq('box_id', id).maybeSingle(),
       db.from('audit_log').select('changed_at, table_name, action, old_data, new_data')
         .or(`and(table_name.eq.boxes,record_id.eq.${id}),new_data->>box_id.eq.${id},old_data->>box_id.eq.${id}`)
         .order('changed_at'),
@@ -46,10 +47,11 @@ router.get('/box/:id', async (req, res, next) => {
     senden(res, box.code, {
       art: 'Auskunft über gespeicherte Daten zu einem Spendenbox-Standort',
       erstellt_am: new Date().toISOString(),
-      hinweis: 'Enthält alle Angaben zur Box, die Leerungen, Notizen und das Änderungsprotokoll dieser Box. Namen von Vorstandsmitgliedern sind nicht enthalten.',
+      hinweis: 'Enthält alle Angaben zur Box, die Leerungen, Notizen, die digitale Unterschrift (Bild als data-URL) und das Änderungsprotokoll dieser Box. Namen von Vorstandsmitgliedern sind nicht enthalten.',
       box,
       leerungen,
       notizen,
+      einwilligung_unterschrift: unterschrift,
       aenderungsprotokoll: protokoll,
     });
   } catch (err) {

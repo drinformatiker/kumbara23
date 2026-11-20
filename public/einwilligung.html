@@ -17,6 +17,7 @@
       <p class="zurueck"><a href="/boxen" id="zurueck">Zurück</a></p>
       <h1>Einwilligungsformular</h1>
       <p>Zum Ausdrucken und Unterschreiben lassen. Danach an der Box eintragen: Haken „einverstanden“, Datum und „unterschrieben, liegt im Ordner“.</p>
+      <p id="handyHinweis" hidden>Oder direkt hier am Handy unterschreiben lassen (unten).</p>
       <div class="druck-knoepfe">
         <button class="knopf" type="button" id="drucken">Drucken</button>
         <label class="druck-sprache">Sprache des Formulars
@@ -39,10 +40,44 @@
       <dl class="formblatt-felder" id="fbFelder"></dl>
       <div class="rechtstext" id="fbText"></div>
       <div class="formblatt-unterschrift">
-        <div><span class="linie"></span><span id="fbOrt"></span></div>
-        <div><span class="linie"></span><span id="fbUnterschrift"></span></div>
+        <div><span class="linie" id="fbOrtWert"></span><span id="fbOrt"></span></div>
+        <div><span class="linie unterschrift-linie" id="fbBildRahmen"><img id="fbBild" alt="" hidden></span><span id="fbUnterschrift"></span></div>
       </div>
+      <p class="formblatt-vermerk" id="fbVermerk" hidden></p>
     </article>
+
+    <section class="tafel nicht-drucken unterschreiben" id="unterschreiben" aria-labelledby="unterschreibenTitel" hidden>
+      <h2 id="unterschreibenTitel">Am Handy unterschreiben</h2>
+      <div id="signiertInfo" hidden>
+        <p id="signiertText"></p>
+        <div class="druck-knoepfe">
+          <button class="knopf zweit" type="button" id="neuUnterschreiben">Neu unterschreiben</button>
+          <button class="knopf gefahr-leise" type="button" id="unterschriftLoeschen">Unterschrift löschen</button>
+        </div>
+      </div>
+      <form id="unterschriftForm" novalidate>
+        <p>Den Gastgeber den Text oben lesen lassen. Dann Namen und Ort eintragen und mit dem Finger im Feld unterschreiben.</p>
+        <div class="raster-2">
+          <div class="feld">
+            <label for="unterzeichner">Name der Person, die unterschreibt</label>
+            <input id="unterzeichner" type="text" maxlength="120" autocomplete="off" required>
+          </div>
+          <div class="feld">
+            <label for="ort">Ort</label>
+            <input id="ort" type="text" maxlength="120" autocomplete="off">
+          </div>
+        </div>
+        <div class="unterschrift-feld">
+          <canvas id="pad" aria-label="Unterschriftsfeld: mit dem Finger oder der Maus unterschreiben"></canvas>
+          <span class="unterschrift-hilfe" aria-hidden="true">Hier unterschreiben</span>
+        </div>
+        <div class="druck-knoepfe">
+          <button class="knopf" type="submit" id="unterschriftSpeichern">Unterschrift speichern</button>
+          <button class="textknopf" type="button" id="padLeeren">Feld leeren</button>
+        </div>
+      </form>
+      <div id="padMeldung" hidden></div>
+    </section>
   </main>
 
   <script src="/config.js"></script>

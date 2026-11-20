@@ -1,7 +1,7 @@
 // Einträge aus audit_log in verständliche Sätze übersetzen (Protokoll-Seite und Box-Seite)
 import { el, datum, t, locale } from './core.js';
 
-const NICHT_ZEIGEN = new Set(['id', 'created_at', 'updated_at', 'box_id', 'author_id', 'emptied_by', 'resolved_at', 'resolved_by']);
+const NICHT_ZEIGEN = new Set(['id', 'created_at', 'updated_at', 'box_id', 'author_id', 'emptied_by', 'resolved_at', 'resolved_by', 'created_by']);
 
 const FELDER = {
   boxes: {
@@ -9,7 +9,9 @@ const FELDER = {
     street: 'Straße', house_number: 'Nr.', zip: 'PLZ', city: 'Ort', lat: 'Position', lng: 'Position',
     placed_at: 'Aufgestellt am', interval_months: 'Leeren alle', assigned_to: 'Zuständig', status: 'Status',
     notes: 'Hinweise', retired_at: 'Eingezogen am',
+    consent_given: 'Einwilligung', consent_date: 'Eingewilligt am', consent_note: 'Art der Einwilligung', anonymized_at: 'Anonymisiert am',
   },
+  consent_signatures: { signer_name: 'Unterschrieben von', place: 'Ort', text_language: 'Sprache', signed_at: 'Unterschrieben am' },
   emptyings: { emptied_at: 'Geleert am', note: 'Anmerkung' },
   box_notes: { text: 'Text', is_problem: 'Problem', resolved: 'Erledigt' },
   profiles: {
@@ -18,7 +20,7 @@ const FELDER = {
   },
 };
 
-const BEREICH = { boxes: 'Box', emptyings: 'Leerung', box_notes: 'Notiz', profiles: 'Benutzer' };
+const BEREICH = { boxes: 'Box', emptyings: 'Leerung', box_notes: 'Notiz', profiles: 'Benutzer', consent_signatures: 'Einwilligung' };
 
 function wert(tabelle, feld, v, namen) {
   if (v === null || v === undefined || v === '') return '–';
@@ -27,7 +29,7 @@ function wert(tabelle, feld, v, namen) {
   if (feld === 'location_type') return t({ privat: 'Privat', laden: 'Laden', sonstiges: 'Sonstiges' }[v] || v);
   if (feld === 'status') return t({ aktiv: 'aktiv', eingezogen: 'archiviert (eingezogen)' }[v] || v);
   if (feld === 'role') return t(v === 'admin' ? 'Admin' : 'Vorstand');
-  if (feld === 'language') return v === 'tr' ? 'Türkçe' : 'Deutsch';
+  if (feld === 'language' || feld === 'text_language') return v === 'tr' ? 'Türkçe' : 'Deutsch';
   if (feld === 'interval_months') return t(Number(v) === 1 ? '{n} Monat' : '{n} Monate', { n: v });
   if (/_at$/.test(feld) && /^\d{4}-\d{2}-\d{2}$/.test(String(v))) return datum(v);
   return String(v);
@@ -102,6 +104,12 @@ export function eintragBeschreiben(e, namen) {
         satz = e.new_data?.active ? t('hat {name} wieder aktiviert', { name }) : t('hat {name} deaktiviert', { name });
         details = filtern(['Aktiv']);
       } else { satz = t('hat das Profil von {name} geändert', { name }); details = aenderungen(e, namen); }
+      break;
+    }
+    case 'consent_signatures': {
+      const v = { box: boxName(d.box_id), name: d.signer_name || t('Unbekannt') };
+      if (e.action === 'delete') satz = t('hat die Unterschrift bei „{box}“ gelöscht', v);
+      else satz = t('hat bei „{box}“ am Handy unterschreiben lassen ({name})', v);
       break;
     }
     default:
