@@ -460,6 +460,29 @@ async function main() {
     // Seiten
     const cfg = await fetch(`${BASE}/config.js`).then((r) => r.text());
     pruefe('config.js enthält keinen Secret Key', !cfg.includes(SUPABASE_SERVICE_ROLE_KEY) && cfg.includes(SUPABASE_ANON_KEY));
+    // Vereinsdaten (Stammdaten): nur Admin ändert, Werte landen in den Texten
+    const { data: vereinVorher } = await service.from('verein').select('*').single();
+    const { data: vVerein, error: vVereinErr } = await vorstandAktiv.c.from('verein').update({ name: 'Gehackt' }).eq('id', vereinVorher.id).select('id');
+    pruefe('Vorstand ändert die Vereinsdaten NICHT', !!vVereinErr || (vVerein || []).length === 0);
+    const { data: vVereinLesen } = await vorstandAktiv.c.from('verein').select('name');
+    pruefe('Vorstand kann die Vereinsdaten lesen', vVereinLesen?.length === 1);
+    const { data: anonVerein } = await createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opts).from('verein').select('id');
+    pruefe('Ohne Anmeldung keine Vereinsdaten über die API', (anonVerein || []).length === 0);
+    const testName = `Testverein ${kennung} <b>`;
+    const { data: aVerein, error: aVereinErr } = await admin.c.from('verein')
+      .update({ name: testName, email: `info-${kennung}@example.com`, datenschutz_email: null }).eq('id', vereinVorher.id).select('id');
+    pruefe('Admin ändert die Vereinsdaten', !aVereinErr && aVerein?.length === 1, aVereinErr?.message);
+    const mitVerein = await call('/api/inhalt/datenschutz');
+    pruefe('Vereinsdaten werden in die Datenschutzerklärung eingesetzt (sicher, mit E-Mail-Link)',
+      mitVerein.json.html?.includes(`Testverein ${kennung} &lt;b&gt;`) && !mitVerein.json.html.includes('[Vereinsname]')
+      && mitVerein.json.html.includes(`href="mailto:info-${kennung}@example.com"`) && !mitVerein.json.html.includes('[E-Mail-Adresse für Datenschutzfragen]'));
+    const mitVereinTr = await call('/api/inhalt/einwilligung?sprache=tr');
+    pruefe('Vereinsname auch im türkischen Formular', mitVereinTr.json.html?.includes(`Testverein ${kennung}`) && !mitVereinTr.json.html.includes('[Derneğin adı]'));
+    const { data: vereinLog } = await admin.c.from('audit_log').select('changed_by').eq('table_name', 'verein').order('changed_at', { ascending: false }).limit(1);
+    pruefe('Änderung der Vereinsdaten steht im Protokoll', vereinLog?.[0]?.changed_by === a.user.id);
+    const { id: _id, einzeln: _e, updated_at: _u, ...vereinAlt } = vereinVorher;
+    await service.from('verein').update(vereinAlt).eq('id', vereinVorher.id);
+
     const ds = await call('/api/inhalt/datenschutz');
     pruefe('Datenschutzerklärung ohne Anmeldung abrufbar', ds.status === 200 && ds.json.html?.includes('<h1>') && !ds.json.html.includes('<script'), `Status ${ds.status}`);
     const dsTr = await call('/api/inhalt/einwilligung?sprache=tr');

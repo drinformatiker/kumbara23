@@ -2,7 +2,7 @@
 
 Diese Erklärung gilt für die App QutîyaXeri, mit der unser Verein seine Spendenboxen verwaltet. Die App ist nur für Mitglieder des Vorstands zugänglich, die vom Verein ein Konto bekommen haben.
 
-**Hinweis für den Verein:** Text in [eckigen Klammern] ist ein Platzhalter und muss vor der Nutzung ersetzt werden. Diese Vorlage ist keine Rechtsberatung – bitte vom Verein prüfen lassen. Die Datei liegt unter content/datenschutz.md und kann ohne Programmierkenntnisse geändert werden. Danach diesen Hinweis löschen.
+**Hinweis für den Verein:** Text in [eckigen Klammern] ist ein Platzhalter und muss vor der Nutzung ersetzt werden. Diese Vorlage ist keine Rechtsberatung – bitte vom Verein prüfen lassen. Name, Anschrift, E-Mail, Webseite, Aufsichtsbehörde usw. trägt der Admin in der App unter „Profil → Vereinsdaten“ ein – sie werden dann hier automatisch eingesetzt. Den übrigen Text ändert man in der Datei content/datenschutz.md (ohne Programmierkenntnisse). Danach diesen Hinweis löschen.
 
 ## 1. Verantwortlicher
 

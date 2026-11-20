@@ -68,4 +68,4 @@ function markdownZuHtml(md) {
   return out.join('\n');
 }
 
-module.exports = { markdownZuHtml };
+module.exports = { markdownZuHtml, esc };

@@ -49,6 +49,71 @@
       <button class="knopf" type="submit">Profil speichern</button>
     </form>
 
+    <form class="tafel" id="vereinForm" novalidate hidden aria-labelledby="vereinTitel">
+      <h2 id="vereinTitel">Vereinsdaten (Stammdaten)</h2>
+      <p>Nur für Admins. Diese Angaben werden automatisch in die Datenschutzerklärung und das Einwilligungsformular eingesetzt (dort, wo noch ein Platzhalter in [eckigen Klammern] steht).</p>
+      <div id="vereinMeldung" hidden></div>
+      <div class="feld">
+        <label for="v_name">Name des Vereins</label>
+        <input id="v_name" type="text" maxlength="200" autocomplete="organization">
+      </div>
+      <div class="raster-2">
+        <div class="feld">
+          <label for="v_strasse">Straße und Hausnummer</label>
+          <input id="v_strasse" type="text" maxlength="200">
+        </div>
+        <div class="feld">
+          <label for="v_plz_ort">PLZ und Ort</label>
+          <input id="v_plz_ort" type="text" maxlength="200">
+        </div>
+        <div class="feld">
+          <label for="v_email">E-Mail-Adresse des Vereins</label>
+          <input id="v_email" type="email" maxlength="200" inputmode="email">
+        </div>
+        <div class="feld">
+          <label for="v_telefon">Telefon <small>(freiwillig)</small></label>
+          <input id="v_telefon" type="tel" maxlength="60">
+        </div>
+        <div class="feld">
+          <label for="v_webseite">Adresse der Webseite</label>
+          <input id="v_webseite" type="text" maxlength="300" inputmode="url" placeholder="z. B. https://www.verein.de">
+        </div>
+        <div class="feld">
+          <label for="v_register">Vereinsregister <small>(freiwillig)</small></label>
+          <input id="v_register" type="text" maxlength="200" placeholder="z. B. Amtsgericht Köln, VR 12345">
+        </div>
+      </div>
+      <div class="feld">
+        <label for="v_vertreten_durch">Vertreten durch (vertretungsberechtigte Vorstandsmitglieder)</label>
+        <input id="v_vertreten_durch" type="text" maxlength="500">
+      </div>
+
+      <h3>Datenschutz</h3>
+      <div class="raster-2">
+        <div class="feld">
+          <label for="v_datenschutz_email">E-Mail für Datenschutzfragen</label>
+          <input id="v_datenschutz_email" type="email" maxlength="200" inputmode="email">
+          <small>Leer lassen = E-Mail-Adresse des Vereins.</small>
+        </div>
+        <div class="feld">
+          <label for="v_mail_anbieter">E-Mail-Anbieter</label>
+          <input id="v_mail_anbieter" type="text" maxlength="200" placeholder="z. B. Hostinger">
+          <small>Über ihn laufen die Erinnerungs-Mails.</small>
+        </div>
+        <div class="feld">
+          <label for="v_datenschutz_stand">Stand der Datenschutzerklärung</label>
+          <input id="v_datenschutz_stand" type="date">
+        </div>
+      </div>
+      <div class="feld">
+        <label for="v_aufsichtsbehoerde">Datenschutz-Aufsichtsbehörde (Name und Adresse)</label>
+        <textarea id="v_aufsichtsbehoerde" rows="2" maxlength="500"></textarea>
+        <small>Die Behörde des Bundeslands, in dem der Verein seinen Sitz hat.</small>
+      </div>
+      <p class="verein-links"><a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung ansehen</a> · <a href="/einwilligung">Einwilligungsformular ansehen</a></p>
+      <button class="knopf" type="submit">Vereinsdaten speichern</button>
+    </form>
+
     <section class="tafel">
       <h2>Passwort</h2>
       <p>Du kannst dein Passwort jederzeit ändern.</p>
