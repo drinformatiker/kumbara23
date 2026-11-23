@@ -2,7 +2,7 @@
 import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, adresse, t, tn, STANDORTE } from './core.js';
 import { AKQUISE_STATUS, istOffen, kontaktInfo, statusText } from './akquise-text.js';
 
-const { profil } = await anmeldungPruefen();
+const { profil } = await anmeldungPruefen({ recht: 'akquise' });
 rahmen(profil, 'akquise');
 $('#inhalt').hidden = false;
 const box = $('#meldung');

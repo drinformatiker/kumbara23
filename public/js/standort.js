@@ -8,7 +8,7 @@ const istNeu = params.has('neu');
 const id = params.get('id');
 if (!istNeu && !id) location.replace('/akquise');
 
-const { profil } = await anmeldungPruefen();
+const { profil } = await anmeldungPruefen({ recht: 'akquise' });
 const istAdmin = profil.role === 'admin';
 rahmen(profil, 'akquise');
 $('#inhalt').hidden = false;

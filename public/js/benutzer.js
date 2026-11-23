@@ -17,7 +17,7 @@ const offen = new Set(); // aufgeklappte Personen bleiben nach Änderungen offen
 async function laden() {
   const { data, error } = await sb
     .from('profiles')
-    .select('id, full_name, email, phone, role, active, notify_email, must_change_password')
+    .select('id, full_name, email, phone, role, active, notify_email, must_change_password, darf_alle_boxen, darf_akquise, darf_bericht')
     .order('active', { ascending: false })
     .order('full_name');
   if (error) {
@@ -56,6 +56,31 @@ function pfeil() {
   return svg;
 }
 
+// Was darf die Person sehen? (nur Vorstand; Admins sehen immer alles)
+const RECHTE = [
+  { feld: 'darf_alle_boxen', text: 'Alle Boxen sehen', hilfe: 'Aus: sieht nur die Boxen, für die er/sie zuständig ist.' },
+  { feld: 'darf_akquise', text: 'Akquise', hilfe: 'Neue Standorte sehen und vorschlagen, Kontakte in der Montags-Mail.' },
+  { feld: 'darf_bericht', text: 'Bericht', hilfe: 'Jahresbericht mit allen Zahlen.' },
+];
+
+function rechteBereich(p) {
+  if (p.role === 'admin') {
+    return el('p', { class: 'person-rechte-hinweis' }, 'Admins sehen und dürfen alles.');
+  }
+  return el('fieldset', { class: 'person-rechte', disabled: !p.active },
+    el('legend', {}, t('Was darf {name} sehen?', { name: p.full_name || p.email })),
+    RECHTE.map((r) => {
+      const schalter = el('input', { type: 'checkbox', checked: p[r.feld] !== false });
+      schalter.addEventListener('change', () => aendern(p, { [r.feld]: schalter.checked },
+        schalter.checked
+          ? t('{name}: „{recht}“ eingeschaltet.', { name: p.full_name, recht: t(r.text) })
+          : t('{name}: „{recht}“ ausgeschaltet.', { name: p.full_name, recht: t(r.text) })));
+      return el('label', { class: 'schalter recht' }, schalter,
+        el('span', {}, el('strong', {}, r.text), el('small', {}, r.hilfe)));
+    }),
+  );
+}
+
 function zeile(p) {
   const selbst = p.id === ich.id;
 
@@ -89,6 +114,7 @@ function zeile(p) {
       el('dt', {}, 'Telefon'), el('dd', {}, p.phone ? el('a', { href: `tel:${p.phone.replace(/[^\d+]/g, '')}` }, p.phone) : '–'),
       el('dt', {}, 'Anmeldung'), el('dd', {}, p.must_change_password && p.active ? 'Hat sich noch nicht mit eigenem Passwort angemeldet' : 'Eigenes Passwort gesetzt'),
     ),
+    rechteBereich(p),
     el('div', { class: 'person-aktionen' },
       p.active ? rolle : null,
       p.active ? el('label', { class: 'schalter' }, mails, 'Erinnerungen') : null,
@@ -114,6 +140,9 @@ function zeile(p) {
   p.active
     ? el('span', { class: `marker ${p.role}` }, p.role === 'admin' ? 'Admin' : 'Vorstand')
     : el('span', { class: 'marker aus' }, 'Deaktiviert'),
+  p.active && p.role !== 'admin' && RECHTE.some((r) => p[r.feld] === false)
+    ? el('span', { class: 'recht-marke', title: t('Sieht nicht alles') }, 'eingeschränkt')
+    : null,
   pfeil());
 
   return el('li', { class: `person${p.active ? '' : ' inaktiv'}` }, kopf, details);

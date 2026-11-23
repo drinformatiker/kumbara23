@@ -78,6 +78,9 @@ router.patch('/:id', async (req, res, next) => {
       changes.full_name = name;
     }
     if (req.body.phone !== undefined) changes.phone = text(req.body.phone, 40);
+    for (const recht of ['darf_alle_boxen', 'darf_akquise', 'darf_bericht']) {
+      if (req.body[recht] !== undefined) changes[recht] = Boolean(req.body[recht]);
+    }
 
     if (!Object.keys(changes).length) return res.status(400).json({ fehler: 'Keine Änderung angegeben.' });
 
@@ -89,7 +92,7 @@ router.patch('/:id', async (req, res, next) => {
       .from('profiles')
       .update(changes)
       .eq('id', id)
-      .select('id, full_name, email, phone, role, active, notify_email')
+      .select('id, full_name, email, phone, role, active, notify_email, darf_alle_boxen, darf_akquise, darf_bericht')
       .single();
     if (error) {
       if (error.code === 'PGRST116') return res.status(404).json({ fehler: 'Benutzer nicht gefunden.' });

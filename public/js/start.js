@@ -1,5 +1,5 @@
 // Übersicht: Liste links (Handy: unten), Karte rechts (Handy: oben) – beide gekoppelt
-import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, t, tn, locale } from './core.js';
+import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, t, tn, locale, darf } from './core.js';
 
 const { profil } = await anmeldungPruefen();
 rahmen(profil, 'start');
@@ -168,6 +168,10 @@ function uebersichtAufbauen() {
     try { localStorage.setItem('qx-akquise-karte', akquiseSchalter.checked ? '1' : '0'); } catch { /* egal */ }
   }
   try { akquiseSchalter.checked = localStorage.getItem('qx-akquise-karte') === '1'; } catch { /* egal */ }
+  if (!darf(profil, 'akquise')) {
+    akquiseSchalter.checked = false;
+    akquiseSchalter.closest('li').hidden = true;
+  }
   akquiseSchalter.addEventListener('change', akquiseUmschalten);
   if (akquiseSchalter.checked) akquiseUmschalten();
 

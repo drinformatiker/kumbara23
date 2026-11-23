@@ -3,7 +3,7 @@
 import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, datum, t, tn, locale, STANDORTE } from './core.js';
 import { berichtRechnen, csvZeilen } from './bericht-rechnen.js';
 
-const { profil } = await anmeldungPruefen();
+const { profil } = await anmeldungPruefen({ recht: 'bericht' });
 rahmen(profil, 'bericht');
 $('#inhalt').hidden = false;
 const box = $('#meldung');

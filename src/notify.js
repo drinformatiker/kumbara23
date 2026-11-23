@@ -237,7 +237,8 @@ function mailsBauen({ boxen, personen, probleme, kontakte = [], heute, appUrl })
   // Persönliche Mails (Admins bekommen stattdessen die Übersicht)
   for (const p of empfaenger.filter((x) => x.role !== 'admin')) {
     const eigene = faellige.filter((b) => b.assigned_to === p.id);
-    const eigeneKontakte = offeneKontakte.filter((k) => k.assigned_to === p.id);
+    // Ohne Akquise-Recht keine Kontakte in der Mail
+    const eigeneKontakte = p.darf_akquise === false ? [] : offeneKontakte.filter((k) => k.assigned_to === p.id);
     if (!eigene.length && !eigeneKontakte.length) continue;
     const sprache = p.language === 'tr' ? 'tr' : 'de';
     const s = sprachText(sprache);
@@ -362,7 +363,7 @@ async function datenLaden() {
       .select('id, code, title, street, house_number, zip, city, lat, lng, assigned_to, assigned_name, next_due_at, due_status, status, open_problems')
       .eq('status', 'aktiv')
       .in('due_status', FAELLIG),
-    adminClient.from('profiles').select('id, full_name, email, role, notify_email, active, language'),
+    adminClient.from('profiles').select('id, full_name, email, role, notify_email, active, language, darf_akquise'),
     adminClient.from('box_notes')
       .select('text, created_at, box:boxes!inner(id, title, code, status)')
       .eq('is_problem', true).eq('resolved', false).eq('box.status', 'aktiv')

@@ -1,7 +1,8 @@
-import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, datum, t, tn } from './core.js';
+import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, datum, t, tn, darf } from './core.js';
 
 const { profil } = await anmeldungPruefen();
 rahmen(profil, 'boxen');
+$('#berichtLink').hidden = !darf(profil, 'bericht');
 const archiv = new URLSearchParams(location.search).get('archiv') === '1';
 $('#neu').hidden = profil.role !== 'admin' || archiv;
 $('#inhalt').hidden = false;

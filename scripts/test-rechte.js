@@ -387,6 +387,38 @@ async function main() {
     const { data: pAWeg } = await admin.c.from('prospects').delete().in('id', [pV?.id, pA?.id]).select('id');
     pruefe('Akquise: Admin löscht Einträge', pAWeg?.length === 2);
 
+    // ---------- Rechte pro Benutzer (Schalter auf der Benutzer-Seite) ----------
+    const { error: selbstRechtErr } = await vorstandAktiv.c.from('profiles').update({ darf_alle_boxen: false }).eq('id', vId);
+    pruefe('Rechte: Vorstand ändert eigene Rechte NICHT', selbstRechtErr?.code === '42501', selbstRechtErr?.code);
+    const vRechtApi = await call(`/api/admin/users/${vId}`, { method: 'PATCH', token: vorstandAktiv.token, body: { darf_akquise: true } });
+    pruefe('Rechte: Vorstand kann Rechte nicht über den Server setzen', vRechtApi.status === 403, `Status ${vRechtApi.status}`);
+
+    const { data: rechtProspekt } = await admin.c.from('prospects').insert({ name: `Rechte-Test ${kennung}`, assigned_to: a.user.id }).select('id').single();
+    const rechteAus = await call(`/api/admin/users/${vId}`, { method: 'PATCH', token: admin.token, body: { darf_alle_boxen: false, darf_akquise: false, darf_bericht: false } });
+    pruefe('Rechte: Admin schaltet Bereiche aus', rechteAus.status === 200 && rechteAus.json.darf_alle_boxen === false && rechteAus.json.darf_akquise === false && rechteAus.json.darf_bericht === false, `Status ${rechteAus.status} ${rechteAus.json.fehler || ''}`);
+
+    const { data: nurEigene } = await vorstandAktiv.c.from('boxes').select('id').in('id', [eigeneBox.id, fremdeBox.id]);
+    pruefe('Rechte: ohne „Alle Boxen“ nur die eigene Box', nurEigene?.length === 1 && nurEigene[0].id === eigeneBox.id, JSON.stringify(nurEigene));
+    const { data: nurEigeneSicht } = await vorstandAktiv.c.from('boxes_overview').select('id').in('id', [eigeneBox.id, fremdeBox.id]);
+    pruefe('Rechte: auch in der Übersicht nur die eigene Box', nurEigeneSicht?.length === 1);
+    const { data: fremdeLeerungen } = await vorstandAktiv.c.from('emptyings').select('id, box_id').eq('box_id', fremdeBox.id);
+    const { data: fremdeLeerungenAdmin } = await admin.c.from('emptyings').select('id').eq('box_id', fremdeBox.id);
+    pruefe('Rechte: Leerungen fremder Boxen unsichtbar', (fremdeLeerungen || []).length === 0, `Admin sieht ${fremdeLeerungenAdmin?.length}`);
+    const { data: eigeneNotizen } = await vorstandAktiv.c.from('box_notes').select('id').eq('box_id', eigeneBox.id);
+    pruefe('Rechte: eigene Notizen bleiben sichtbar', (eigeneNotizen || []).length >= 1);
+    const { data: ohneAkquise } = await vorstandAktiv.c.from('prospects').select('id');
+    pruefe('Rechte: ohne „Akquise“ keine Akquise-Einträge', (ohneAkquise || []).length === 0);
+    const { error: ohneAkquiseNeu } = await vorstandAktiv.c.from('prospects').insert({ name: 'Darf nicht', assigned_to: vId });
+    pruefe('Rechte: ohne „Akquise“ kein Vorschlagen', !!ohneAkquiseNeu, ohneAkquiseNeu?.message);
+    const { data: adminSiehtAlles } = await admin.c.from('boxes').select('id').in('id', [eigeneBox.id, fremdeBox.id]);
+    pruefe('Rechte: Admin sieht weiterhin alles', adminSiehtAlles?.length === 2);
+
+    const rechteAn = await call(`/api/admin/users/${vId}`, { method: 'PATCH', token: admin.token, body: { darf_alle_boxen: true, darf_akquise: true, darf_bericht: true } });
+    const { data: wiederAlle } = await vorstandAktiv.c.from('boxes').select('id').in('id', [eigeneBox.id, fremdeBox.id]);
+    const { data: wiederAkquise } = await vorstandAktiv.c.from('prospects').select('id').eq('id', rechtProspekt?.id);
+    pruefe('Rechte: wieder eingeschaltet → alles sichtbar', rechteAn.status === 200 && wiederAlle?.length === 2 && wiederAkquise?.length === 1);
+    await admin.c.from('prospects').delete().eq('id', rechtProspekt?.id);
+
     // ---------- Archiv und Löschen ----------
     const { error: vArchivErr } = await vorstandAktiv.c.from('boxes').update({ status: 'eingezogen' }).eq('id', eigeneBox.id);
     pruefe('Vorstand archiviert KEINE Box', !!vArchivErr, vArchivErr?.message);
@@ -473,6 +505,12 @@ async function main() {
       heute: '2026-11-16', appUrl: 'x', personen: leute, probleme: [],
       boxen: [box('B1', 'ueberfaellig', 'V')], kontakte: [kontakt('K1', 'V', '2026-11-16')],
     }).find((m) => m.an === 'v@example.com');
+    const ohneRechtMail = mailsBauen({
+      heute: '2026-11-16', appUrl: 'x', probleme: [],
+      personen: leute.map((x) => (x.id === 'V' ? { ...x, darf_akquise: false } : x)),
+      boxen: [box('B1', 'ueberfaellig', 'V')], kontakte: [kontakt('K1', 'V', '2026-11-16')],
+    }).find((m) => m.an === 'v@example.com');
+    pruefe('Mail: ohne Akquise-Recht keine Akquise-Kontakte', ohneRechtMail?.kontakte === 0 && !ohneRechtMail.text.includes('Laden K1'));
     pruefe('Mail: Boxen und Akquise zusammen in einer Mail', mitBeidem?.betreff === 'QutîyaXeri: 1 Box leeren (1 überfällig), 1 Akquise-Kontakt' && mitBeidem.text.includes('AKQUISE: BITTE MELDEN'), mitBeidem?.betreff);
 
     const probe = await erinnerungSenden({ probelauf: true, log: () => {} });

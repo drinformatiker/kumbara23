@@ -144,7 +144,7 @@ export function adresse(box) {
 export async function ladeProfil(userId) {
   const { data, error } = await sb
     .from('profiles')
-    .select('id, full_name, email, phone, role, active, notify_email, must_change_password, language')
+    .select('id, full_name, email, phone, role, active, notify_email, must_change_password, language, darf_alle_boxen, darf_akquise, darf_bericht')
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -179,7 +179,13 @@ export async function anmeldungPruefen(opt = {}) {
   }
   if (profil.must_change_password && !opt.passwortSeite) return weiter('/passwort');
   if (opt.nurAdmin && profil.role !== 'admin') return weiter('/');
+  if (opt.recht && !darf(profil, opt.recht)) return weiter('/');
   return { session, profil };
+}
+
+/** Darf die Person diesen Bereich sehen? Admins immer. recht = 'alle_boxen' | 'akquise' | 'bericht' */
+export function darf(profil, recht) {
+  return profil.role === 'admin' || profil[`darf_${recht}`] !== false;
 }
 
 function weiter(ziel) {
@@ -226,11 +232,11 @@ export function rahmen(profil, aktiv) {
   const punkte = [
     { id: 'start', href: '/', text: 'Übersicht' },
     { id: 'boxen', href: '/boxen', text: 'Boxen' },
-    { id: 'akquise', href: '/akquise', text: 'Akquise' },
+    darf(profil, 'akquise') && { id: 'akquise', href: '/akquise', text: 'Akquise' },
     profil.role === 'admin' && { id: 'benutzer', href: '/benutzer', text: 'Benutzer' },
     profil.role === 'admin' && { id: 'protokoll', href: '/protokoll', text: 'Protokoll' },
     // Bericht auf dem Handy über Boxen-Seite und Profil erreichbar (unten ist kein Platz)
-    { id: 'bericht', href: '/bericht', text: 'Bericht', klasse: 'nur-gross' },
+    darf(profil, 'bericht') && { id: 'bericht', href: '/bericht', text: 'Bericht', klasse: 'nur-gross' },
     { id: 'profil', href: '/profil', text: 'Profil' },
   ].filter(Boolean);
 

@@ -693,4 +693,16 @@ export const TR = {
   'Zahlen zu Boxen, Leerungen und Akquise für ein Jahr oder einen eigenen Zeitraum, zum Drucken oder für Excel.': 'Bir yıl veya özel bir dönem için kutular, boşaltmalar ve yeni yerlerle ilgili sayılar; yazdırmak veya Excel için.',
   'Bericht öffnen': 'Raporu aç',
   'Ohne Person (z. B. Import)': 'Kişi yok (örn. içe aktarma)',
+  // Rechte pro Benutzer
+  'Was darf {name} sehen?': '{name} neleri görebilir?',
+  'Alle Boxen sehen': 'Tüm kumbaraları görme',
+  'Aus: sieht nur die Boxen, für die er/sie zuständig ist.': 'Kapalı: sadece sorumlu olduğu kumbaraları görür.',
+  'Neue Standorte sehen und vorschlagen, Kontakte in der Montags-Mail.': 'Yeni yerleri görme ve önerme, pazartesi e-postasında görüşmeler.',
+  'Jahresbericht mit allen Zahlen.': 'Tüm sayılarla yıllık rapor.',
+  'Admins sehen und dürfen alles.': 'Yöneticiler her şeyi görür ve yapabilir.',
+  '{name}: „{recht}“ eingeschaltet.': '{name}: „{recht}“ açıldı.',
+  '{name}: „{recht}“ ausgeschaltet.': '{name}: „{recht}“ kapatıldı.',
+  'eingeschränkt': 'kısıtlı',
+  'Sieht nicht alles': 'Her şeyi görmüyor',
+  'Nur der Admin darf Rechte ändern': 'Yetkileri sadece yönetici değiştirebilir',
 };

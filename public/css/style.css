@@ -943,3 +943,12 @@ mark.platzhalter { background: var(--messing-hell); color: var(--tinte); padding
   .bericht-tabelle.breit { min-width: 0; font-size: 9.5pt; }
   .bericht-karte-tafel { break-before: page; }
 }
+
+/* Rechte pro Benutzer */
+.person-rechte { border: 1px solid var(--linie); border-radius: var(--radius-klein); padding: 10px 14px 4px; margin: 12px 0; min-width: 0; }
+.person-rechte legend { font-weight: 700; padding: 0 6px; }
+.person-rechte .recht { align-items: flex-start; margin-bottom: 8px; }
+.person-rechte .recht span { display: grid; gap: 1px; }
+.person-rechte .recht small { color: var(--leise); font-size: 0.85rem; }
+.person-rechte-hinweis { color: var(--leise); font-size: 0.95rem; margin: 10px 0; }
+.recht-marke { font-size: 0.8rem; padding: 1px 8px; border-radius: 6px; background: var(--messing-hell); color: #6b4a0c; margin-left: 6px; }

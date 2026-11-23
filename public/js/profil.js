@@ -1,4 +1,4 @@
-import { sb, $, meldung, beschaeftigt, fehlertext, anmeldungPruefen, rahmen, sprache, spracheMerken, abmelden } from './core.js';
+import { sb, $, meldung, beschaeftigt, fehlertext, anmeldungPruefen, rahmen, sprache, spracheMerken, abmelden, darf } from './core.js';
 
 const { profil } = await anmeldungPruefen();
 rahmen(profil, 'profil');
@@ -11,6 +11,7 @@ $('#mails').checked = profil.notify_email;
 $('#sprache').value = profil.language || sprache;
 $('#inhalt').hidden = false;
 $('#abmelden').addEventListener('click', abmelden);
+$('#berichtBereich').hidden = !darf(profil, 'bericht');
 
 $('#formular').addEventListener('submit', async (e) => {
   e.preventDefault();
