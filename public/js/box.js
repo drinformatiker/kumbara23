@@ -819,3 +819,23 @@ form.addEventListener('submit', async (e) => {
     location.replace(`/box?id=${data[0].id}&gespeichert=${istNeu ? 'neu' : '1'}`);
   });
 });
+
+// ---------- Von der Übersichtskarte: /box?neu&lat=…&lng=… ----------
+// Pin setzen und die Adresse per Rückwärtssuche vorausfüllen (Name bleibt leer).
+{
+  const lat = Number(params.get('lat'));
+  const lng = Number(params.get('lng'));
+  const inDeutschland = lat > 47 && lat < 55.5 && lng > 5.5 && lng < 15.5;
+  if (istNeu && !akquise && params.has('lat') && inDeutschland) {
+    setzePin(lat, lng, 18);
+    adresseGeaendert = false;
+    hinweis('Position von der Karte übernommen. Adresse wird gesucht …');
+    api(`/api/geocode/link?url=${encodeURIComponent(`${lat},${lng}`)}`)
+      .then((d) => {
+        adressfelderSetzen(d);
+        adresseGeaendert = false;
+        hinweis(d.strasse ? 'Position von der Karte übernommen. Bitte Adresse prüfen.' : 'Position übernommen. Zu dieser Stelle wurde keine Straße gefunden, bitte Adresse eintragen.', d.strasse ? '' : 'warnung');
+      })
+      .catch((err) => hinweis(`${t('Position übernommen.')} ${fehlertext(err)}`, 'warnung'));
+  }
+}

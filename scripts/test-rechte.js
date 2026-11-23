@@ -296,6 +296,28 @@ async function main() {
     const { data: adminNotizWeg } = await vorstandAktiv.c.from('box_notes').delete().eq('id', adminNotiz?.[0]?.id).select('id');
     pruefe('Vorstand löscht fremde Notiz NICHT', (adminNotizWeg || []).length === 0);
 
+    // ---------- Gemeinsames Eintragen-Modul (Box-Seite + Rechtsklick-Menü der Karte) ----------
+    const eintragenText = require('fs').readFileSync(path.join(__dirname, '../public/js/eintragen.js'), 'utf8');
+    const { leerungSpeichern, leerungZuruecknehmen, notizSpeichern } = await import(`data:text/javascript,${encodeURIComponent(eintragenText)}`);
+    const vc = vorstandAktiv.c;
+    const kLeer = await leerungSpeichern(vc, { boxId: eigeneBox.id, tag: heute, profilId: vId });
+    pruefe('Modul: Vorstand trägt Leerung an eigener Box ein', kLeer.ok && !!kLeer.id, kLeer.error?.message);
+    const kDoppelt = await leerungSpeichern(vc, { boxId: eigeneBox.id, tag: heute, profilId: vId });
+    pruefe('Modul: zweite Leerung am selben Tag → Hinweis „schon eingetragen“', !kDoppelt.ok && kDoppelt.art === 'info' && kDoppelt.error?.code === '23505', kDoppelt.error?.code);
+    const kFremd = await leerungSpeichern(vc, { boxId: fremdeBox.id, tag: heute, profilId: vId });
+    pruefe('Modul: Leerung an fremder Box abgelehnt', !kFremd.ok && kFremd.art === 'fehler', kFremd.error?.code);
+    const kZukunft = await leerungSpeichern(vc, { boxId: eigeneBox.id, tag: tagVersetzt(2), profilId: vId });
+    pruefe('Modul: Leerung in der Zukunft abgelehnt (23514)', !kZukunft.ok && kZukunft.error?.code === '23514', kZukunft.error?.code);
+    const kZurueck = await leerungZuruecknehmen(vc, kLeer.id);
+    pruefe('Modul: Rückgängig nimmt eigene Leerung zurück', kZurueck.ok, kZurueck.text || kZurueck.error?.message);
+    const kFremdZurueck = await leerungZuruecknehmen(vc, adminLeer?.[0]?.id);
+    pruefe('Modul: Leerung des Admins lässt sich NICHT zurücknehmen', !kFremdZurueck.ok && /24 Stunden/.test(kFremdZurueck.text || ''));
+    const kNotiz = await notizSpeichern(vc, { boxId: eigeneBox.id, text: 'Problem von der Karte', istProblem: true, profilId: vId });
+    pruefe('Modul: Vorstand meldet Problem an eigener Box', kNotiz.ok && !!kNotiz.id, kNotiz.error?.message);
+    const kNotizFremd = await notizSpeichern(vc, { boxId: fremdeBox.id, text: 'Hallo', istProblem: true, profilId: vId });
+    pruefe('Modul: Problem an fremder Box abgelehnt', !kNotizFremd.ok && kNotizFremd.text === 'Dafür fehlt dir die Berechtigung.', kNotizFremd.error?.code);
+    if (kNotiz.id) await admin.c.from('box_notes').delete().eq('id', kNotiz.id);
+
     // ---------- Änderungsprotokoll: Filter nach Box ----------
     const boxFilter = `and(table_name.eq.boxes,record_id.eq.${eigeneBox.id}),new_data->>box_id.eq.${eigeneBox.id},old_data->>box_id.eq.${eigeneBox.id}`;
     const { data: boxLogAlle, error: boxLogErr } = await admin.c.from('audit_log').select('table_name').or(boxFilter);
@@ -617,7 +639,7 @@ async function main() {
     const { markdownZuHtml } = require('../src/markdown');
     pruefe('Markdown: HTML und javascript:-Links werden nicht ausgeführt',
       !markdownZuHtml('<img src=x onerror=alert(1)> [x](javascript:alert(1))').match(/<img|href="javascript/));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/bericht', '/js/bericht.js', '/js/bericht-rechnen.js', '/akquise', '/js/akquise.js', '/js/akquise-text.js', '/standort', '/js/standort.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/bericht', '/js/bericht.js', '/js/bericht-rechnen.js', '/akquise', '/js/akquise.js', '/js/akquise-text.js', '/standort', '/js/standort.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/eintragen.js', '/js/karten-menue.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

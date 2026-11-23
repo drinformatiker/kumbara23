@@ -1,13 +1,9 @@
 // Leerungen und Notizen auf der Box-Seite
 import { sb, $, el, meldung, beschaeftigt, fehlertext, datum, t, tn, locale } from './core.js';
+import { heute, leerungSpeichern, leerungZuruecknehmen, notizSpeichern } from './eintragen.js';
 
 const ZEIGEN_ANFANG = 5;
 const TAG_MS = 24 * 60 * 60 * 1000;
-
-function heute() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function zeitpunkt(iso) {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -102,16 +98,9 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
 
   async function leerungEintragen(knopf, emptied_at, note) {
     await beschaeftigt(knopf, 'Wird eingetragen …', async () => {
-      const zeile = { box_id: box.id, emptied_at, note: note || null, emptied_by: profil.id };
-      const { error } = await sb.from('emptyings').insert(zeile);
-      if (error) {
-        if (error.code === '23505') {
-          meldung(leerMeldung, 'info', t('Für den {datum} ist schon eine Leerung eingetragen.', { datum: datum(emptied_at) }));
-        } else if (error.code === '23514' || error.code === '42501') {
-          meldung(leerMeldung, 'fehler', error.message);
-        } else {
-          meldung(leerMeldung, 'fehler', fehlertext(error));
-        }
+      const r = await leerungSpeichern(sb, { boxId: box.id, tag: emptied_at, notiz: note, profilId: profil.id });
+      if (!r.ok) {
+        meldung(leerMeldung, r.art, r.text ? t(r.text, { datum: datum(emptied_at) }) : fehlertext(r.error));
         return;
       }
       $('#leerNotiz').value = '';
@@ -143,9 +132,9 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
       ? t('Leerung vom {datum} löschen? Das steht danach im Änderungsprotokoll.', { datum: datum(l.emptied_at) })
       : t('Leerung vom {datum} zurücknehmen?', { datum: datum(l.emptied_at) });
     if (!confirm(frage)) return;
-    const { data, error } = await sb.from('emptyings').delete().eq('id', l.id).select('id');
-    if (error || !data?.length) {
-      meldung(leerMeldung, 'fehler', error ? fehlertext(error) : 'Nicht gelöscht: Zurücknehmen geht nur innerhalb von 24 Stunden.');
+    const r = await leerungZuruecknehmen(sb, l.id);
+    if (!r.ok) {
+      meldung(leerMeldung, 'fehler', r.text ? t(r.text) : fehlertext(r.error));
       return;
     }
     await Promise.all([leerungenLaden(), statusNeuLaden()]);
@@ -218,11 +207,9 @@ export async function aktivitaetStarten({ box, profil, darfBearbeiten, namen, st
     $('#notizText').removeAttribute('aria-invalid');
     const istProblem = $('#notizProblem').checked;
     await beschaeftigt($('#notizSpeichern'), 'Speichern …', async () => {
-      const { error } = await sb.from('box_notes').insert({
-        box_id: box.id, text, is_problem: istProblem, resolved: false, author_id: profil.id,
-      });
-      if (error) {
-        meldung(notizMeldung, 'fehler', error.code === '42501' ? 'Dafür fehlt dir die Berechtigung.' : fehlertext(error));
+      const r = await notizSpeichern(sb, { boxId: box.id, text, istProblem, profilId: profil.id });
+      if (!r.ok) {
+        meldung(notizMeldung, 'fehler', r.text ? t(r.text) : fehlertext(r.error));
         return;
       }
       $('#notizForm').reset();

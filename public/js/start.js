@@ -1,5 +1,7 @@
 // Übersicht: Liste links (Handy: unten), Karte rechts (Handy: oben) – beide gekoppelt
-import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, t, tn, locale, darf } from './core.js';
+import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, datum, STANDORTE, t, tn, locale, darf } from './core.js';
+import { heute, leerungSpeichern, leerungZuruecknehmen, notizSpeichern } from './eintragen.js';
+import { menueOeffnen, fensterOeffnen, hinweisZeigen } from './karten-menue.js';
 
 const { profil } = await anmeldungPruefen();
 rahmen(profil, 'start');
@@ -38,10 +40,9 @@ function symbol(name) {
 
 // ---------- Daten ----------
 
+const BOX_SPALTEN = 'id, code, title, location_type, street, house_number, zip, city, lat, lng, host_phone, assigned_to, assigned_name, next_due_at, due_status, today, last_emptied_at, open_problems';
 const [boxenAntwort, problemAntwort] = await Promise.all([
-  sb.from('boxes_overview')
-    .select('id, code, title, location_type, street, house_number, zip, city, lat, lng, host_phone, assigned_to, assigned_name, next_due_at, due_status, today, last_emptied_at, open_problems')
-    .eq('status', 'aktiv'),
+  sb.from('boxes_overview').select(BOX_SPALTEN).eq('status', 'aktiv'),
   sb.from('box_notes')
     .select('box_id, text, created_at, boxes!inner(assigned_to, status)')
     .eq('is_problem', true)
@@ -69,7 +70,7 @@ const hatPosition = (b) => Number.isFinite(b.lat) && Number.isFinite(b.lng);
 // ---------- Zustand ----------
 
 const zustand = { filter: 'alle', nurMeine: false, q: '', standort: null, gewaehlt: null };
-const meine = boxen.filter((b) => b.assigned_to === profil.id);
+let meine = boxen.filter((b) => b.assigned_to === profil.id);
 $('#nurMeineSchalter').hidden = !meine.length;
 try {
   zustand.nurMeine = meine.length > 0 && localStorage.getItem('qx-nur-meine') === '1';
@@ -79,16 +80,19 @@ $('#nurMeine').checked = zustand.nurMeine;
 // ---------- Zusammenfassung ----------
 
 const zahl = (liste, status) => liste.filter((b) => b.due_status === status).length;
-if (meine.length) {
-  const teile = [];
-  if (zahl(meine, 'ueberfaellig')) teile.push(t('{n} überfällig', { n: zahl(meine, 'ueberfaellig') }));
-  if (zahl(meine, 'diese_woche')) teile.push(t('{n} diese Woche fällig', { n: zahl(meine, 'diese_woche') }));
-  $('#zusammenfassung').textContent = teile.length
-    ? tn(meine.length, 'Du bist für {n} Box zuständig, davon {teile}.', 'Du bist für {n} Boxen zuständig, davon {teile}.', { teile: teile.join(t(' und ')) })
-    : tn(meine.length, 'Du bist für {n} Box zuständig. Alles im Plan.', 'Du bist für {n} Boxen zuständig. Alles im Plan.');
-} else {
-  $('#zusammenfassung').textContent = tn(boxen.length, '{n} aktive Box im Verein.', '{n} aktive Boxen im Verein.');
+function zusammenfassungZeigen() {
+  if (meine.length) {
+    const teile = [];
+    if (zahl(meine, 'ueberfaellig')) teile.push(t('{n} überfällig', { n: zahl(meine, 'ueberfaellig') }));
+    if (zahl(meine, 'diese_woche')) teile.push(t('{n} diese Woche fällig', { n: zahl(meine, 'diese_woche') }));
+    $('#zusammenfassung').textContent = teile.length
+      ? tn(meine.length, 'Du bist für {n} Box zuständig, davon {teile}.', 'Du bist für {n} Boxen zuständig, davon {teile}.', { teile: teile.join(t(' und ')) })
+      : tn(meine.length, 'Du bist für {n} Box zuständig. Alles im Plan.', 'Du bist für {n} Boxen zuständig. Alles im Plan.');
+  } else {
+    $('#zusammenfassung').textContent = tn(boxen.length, '{n} aktive Box im Verein.', '{n} aktive Boxen im Verein.');
+  }
 }
+zusammenfassungZeigen();
 
 if (!boxen.length) {
   $('#leer').hidden = false;
@@ -154,7 +158,9 @@ function uebersichtAufbauen() {
         el('a', { href: `/standort?id=${p.id}` }, t('Ansehen')),
       );
       L.marker([p.lat, p.lng], { icon, title: `${t('Akquise')}: ${p.name}`, alt: `${t('Akquise')}: ${p.name}`, keyboard: true, zIndexOffset: -100 })
-        .bindPopup(inhalt).addTo(akquiseEbene);
+        .bindPopup(inhalt)
+        .on('contextmenu', (e) => akquiseMenue(p, e))
+        .addTo(akquiseEbene);
     }
   }
 
@@ -204,6 +210,7 @@ function uebersichtAufbauen() {
       riseOnHover: true,
     });
     m.on('click', () => waehlen(b.id, { quelle: 'karte' }));
+    m.on('contextmenu', (e) => boxMenue(b.id, e));
     marker.set(b.id, m);
   }
 
@@ -440,6 +447,190 @@ function uebersichtAufbauen() {
       standortHinweis('Standort nicht verfügbar. Bitte im Browser erlauben oder später noch einmal.');
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
   });
+
+  // ---------- Rechtsklick-Menü (Handy: langes Drücken) ----------
+
+  const kartenbereich = $('#kartenbereich');
+  const kartenEl = karte.getContainer();
+  let letzterZeiger = 'mouse';
+  kartenEl.addEventListener('pointerdown', (e) => { letzterZeiger = e.pointerType; }, true);
+  // Nur auf der Karte das Browser-Menü abschalten; Liste und Textfelder behalten es
+  kartenEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const alsLeiste = () => handy.matches || letzterZeiger === 'touch';
+  const koord = (zahl) => zahl.toFixed(5);
+
+  function imKartenfeld(o) {
+    const r = kartenEl.getBoundingClientRect();
+    return Boolean(o) && o.clientX > r.left && o.clientX < r.right && o.clientY > r.top && o.clientY < r.bottom;
+  }
+
+  // Bildschirmpunkt fürs Menü: Mausposition, bei Tastatur (ohne Koordinaten) neben dem Pin bzw. Kartenmitte
+  function menuePunkt(e, element) {
+    const o = e.originalEvent;
+    if (imKartenfeld(o)) return { x: o.clientX, y: o.clientY };
+    const z = (element || kartenEl).getBoundingClientRect();
+    return element ? { x: z.right, y: z.top + z.height / 2 } : { x: z.left + z.width / 2, y: z.top + z.height / 2 };
+  }
+
+  function menueZeigen(e, element, daten) {
+    e.originalEvent?.preventDefault();
+    const { x, y } = menuePunkt(e, element);
+    menueOeffnen({ container: kartenbereich, x, y, unten: alsLeiste(), karte, ausloeser: element || kartenEl, ...daten });
+  }
+
+  function boxMenue(id, e) {
+    const b = boxen.find((x) => x.id === id);
+    if (!b) return;
+    const f = faelligkeit(b);
+    const darfEintragen = istAdmin || b.assigned_to === profil.id;
+    const heuteSchon = Boolean(b.last_emptied_at) && b.last_emptied_at === b.today;
+    let hinweis = null;
+    if (!darfEintragen) {
+      hinweis = b.assigned_name
+        ? t('Eintragen kann nur {name} (zuständig) oder der Admin.', { name: b.assigned_name })
+        : t('Eintragen kann nur der Admin, die Box ist niemandem zugewiesen.');
+    }
+    menueZeigen(e, marker.get(id)?.getElement(), {
+      kopf: { titel: b.title, zeilen: [{ text: `${b.code} · ${adresse(b)}`, uebersetzen: false }, { text: f.lang, klasse: `faellig ${f.klasse}` }] },
+      hinweis,
+      eintraege: [
+        { text: heuteSchon ? t('Heute schon geleert') : t('Jetzt geleert'), betont: true, aus: !darfEintragen || heuteSchon, aktion: () => leerungEintragen(b, heute()) },
+        { text: t('Geleert an anderem Tag …'), aus: !darfEintragen, aktion: () => andererTag(b) },
+        { text: t('Problem melden / Notiz …'), aus: !darfEintragen, aktion: () => notizFenster(b) },
+        { text: t('Route'), href: routeLink(b), extern: true },
+        b.host_phone ? { text: t('Anrufen'), href: `tel:${b.host_phone.replace(/[^\d+]/g, '')}` } : null,
+        { text: t('Box öffnen'), href: `/box?id=${b.id}` },
+      ],
+    });
+  }
+
+  function akquiseMenue(p, e) {
+    const STATUS = { angefragt: t('Angefragt'), spaeter: t('Später nochmal'), zugesagt: t('Zugesagt') };
+    menueZeigen(e, e.target?.getElement?.(), {
+      kopf: { titel: p.name, zeilen: [`${t('Akquise')}: ${STATUS[p.status] || ''}`, { text: adresse(p), uebersetzen: false }] },
+      eintraege: [
+        { text: t('Öffnen'), href: `/standort?id=${p.id}`, betont: true },
+        { text: t('Route'), href: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${p.lat},${p.lng}`)}`, extern: true },
+      ],
+    });
+  }
+
+  function freiMenue(e) {
+    const latlng = imKartenfeld(e.originalEvent) ? e.latlng : karte.getCenter();
+    const lat = koord(latlng.lat);
+    const lng = koord(latlng.lng);
+    menueZeigen(e, null, {
+      kopf: { titel: t('Diese Stelle'), zeilen: [{ text: `${lat}, ${lng}`, uebersetzen: false }] },
+      eintraege: [
+        istAdmin ? { text: t('Neue Box hier anlegen'), href: `/box?neu&lat=${lat}&lng=${lng}`, betont: true } : null,
+        darf(profil, 'akquise') ? { text: t('Neuen Standort hier vorschlagen'), href: `/standort?neu&lat=${lat}&lng=${lng}`, betont: !istAdmin } : null,
+        karte.getZoom() < karte.getMaxZoom()
+          ? { text: t('Hier hineinzoomen'), aktion: () => karte.setView(latlng, Math.min(karte.getZoom() + 2, karte.getMaxZoom())) }
+          : null,
+      ],
+    });
+  }
+
+  karte.on('contextmenu', freiMenue);
+
+  // Tastatur: Kontextmenü-Taste oder Umschalt+F10 auf einem Pin, einer Raute oder der Karte
+  kartenEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return;
+    e.preventDefault();
+    const ziel = e.target;
+    for (const [id, m] of marker) {
+      if (m.getElement() === ziel) { boxMenue(id, { target: m }); return; }
+    }
+    let raute = null;
+    akquiseEbene.eachLayer((m) => { if (m.getElement() === ziel) raute = m; });
+    if (raute) { raute.fire('contextmenu', { target: raute }); return; }
+    if (ziel === kartenEl) freiMenue({ latlng: karte.getCenter() });
+  });
+  gruppe.on('clustercontextmenu', (e) => {
+    menueZeigen(e, e.layer.getElement?.(), {
+      kopf: { titel: tn(e.layer.getChildCount(), '{n} Box', '{n} Boxen') },
+      eintraege: [{ text: t('Hier hineinzoomen'), betont: true, aktion: () => e.layer.zoomToBounds({ padding: [40, 40] }) }],
+    });
+  });
+
+  // Nach dem Eintragen: Box neu laden → Pin, Liste, Zähler und Zusammenfassung aktualisieren
+  async function boxNeuLaden(id) {
+    const { data, error } = await sb.from('boxes_overview').select(BOX_SPALTEN).eq('id', id).maybeSingle();
+    if (error || !data) return;
+    const i = boxen.findIndex((x) => x.id === id);
+    if (i >= 0) boxen[i] = data;
+    meine = boxen.filter((x) => x.assigned_to === profil.id);
+    if (!data.open_problems) problemText.delete(id);
+    const m = marker.get(id);
+    if (m) {
+      const f = faelligkeit(data);
+      m.options.status = data.due_status;
+      m.options.title = `${data.title}: ${f.lang}`;
+      m.options.alt = m.options.title;
+      m.setIcon(pinIcon(data, zustand.gewaehlt === id));
+      m.getElement()?.setAttribute('title', m.options.title);
+      gruppe.refreshClusters(m);
+    }
+    zusammenfassungZeigen();
+    allesZeigen();
+  }
+
+  const rueckmeldung = (art, text, extra) => hinweisZeigen(kartenbereich, art, text, extra);
+
+  async function leerungEintragen(b, tag, notiz = '') {
+    const r = await leerungSpeichern(sb, { boxId: b.id, tag, notiz, profilId: profil.id });
+    if (!r.ok) {
+      rueckmeldung(r.art, r.text ? t(r.text, { datum: datum(tag) }) : fehlertext(r.error));
+      return;
+    }
+    await boxNeuLaden(b.id);
+    const text = tag === heute()
+      ? t('Leerung eingetragen: {name}', { name: b.title })
+      : t('Leerung vom {datum} eingetragen: {name}', { datum: datum(tag), name: b.title });
+    rueckmeldung('ok', text, {
+      rueckgaengig: async () => {
+        const z = await leerungZuruecknehmen(sb, r.id);
+        if (!z.ok) { rueckmeldung('fehler', z.text ? t(z.text) : fehlertext(z.error)); return; }
+        await boxNeuLaden(b.id);
+        rueckmeldung('ok', t('Leerung zurückgenommen.'));
+      },
+    });
+  }
+
+  async function andererTag(b) {
+    const werte = await fensterOeffnen({
+      titel: b.title,
+      text: t('Wann wurde die Box geleert?'),
+      felder: [
+        { typ: 'datum', name: 'tag', label: t('Datum der Leerung'), max: heute(), wert: heute(), pflicht: true },
+        { typ: 'text', name: 'notiz', label: t('Anmerkung (optional)') },
+      ],
+      knopf: t('Leerung eintragen'),
+    });
+    if (!werte) return;
+    if (werte.tag > heute()) { rueckmeldung('fehler', t('Das Datum darf nicht in der Zukunft liegen.')); return; }
+    await leerungEintragen(b, werte.tag, werte.notiz);
+  }
+
+  async function notizFenster(b) {
+    const werte = await fensterOeffnen({
+      titel: b.title,
+      felder: [
+        { typ: 'mehrzeilig', name: 'text', label: t('Notiz'), pflicht: true },
+        { typ: 'haken', name: 'problem', label: t('Das ist ein Problem (z. B. Box beschädigt, Laden geschlossen)') },
+      ],
+      knopf: t('Speichern'),
+    });
+    if (!werte?.text) return;
+    const r = await notizSpeichern(sb, { boxId: b.id, text: werte.text, istProblem: werte.problem, profilId: profil.id });
+    if (!r.ok) { rueckmeldung('fehler', r.text ? t(r.text) : fehlertext(r.error)); return; }
+    if (werte.problem) {
+      problemText.set(b.id, werte.text);
+      await boxNeuLaden(b.id);
+    }
+    rueckmeldung('ok', werte.problem ? t('Problem gespeichert.') : t('Notiz gespeichert.'));
+  }
 
   // Karte an ihre echte Größe anpassen (Layout steht erst nach dem ersten Zeichnen fest)
   let ersteGroesse = true;
