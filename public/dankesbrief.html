@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f5c55">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="QutîyaXeri">
+  <title>Dankesbrief – QutîyaXeri</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="seite-text">
+  <main class="inhalt" id="inhalt" hidden>
+    <div class="nicht-drucken druck-leiste">
+      <p class="zurueck"><a href="/boxen?dank=1" id="zurueck">Zurück</a></p>
+      <h1 id="titel">Dankesbrief</h1>
+      <p id="untertitel">Zum Ausdrucken. Danach an der Box „Dank erledigt“ eintragen.</p>
+      <div class="druck-knoepfe">
+        <button class="knopf" type="button" id="drucken">Drucken</button>
+        <label class="druck-sprache">Sprache des Briefs
+          <select id="briefSprache">
+            <option value="de" translate="no">Deutsch</option>
+            <option value="tr" translate="no">Türkçe</option>
+          </select>
+        </label>
+      </div>
+      <div id="meldung" hidden></div>
+    </div>
+
+    <div id="briefe"></div>
+  </main>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase/supabase.js"></script>
+  <script type="module" src="/js/dankesbrief.js"></script>
+</body>
+</html>

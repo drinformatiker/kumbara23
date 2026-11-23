@@ -1,4 +1,4 @@
-import { sb, $, el, meldung, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, datum, t, tn, darf } from './core.js';
+import { sb, $, el, meldung, beschaeftigt, fehlertext, anmeldungPruefen, rahmen, faelligkeit, adresse, STANDORTE, datum, t, tn, darf } from './core.js';
 
 const { profil } = await anmeldungPruefen();
 rahmen(profil, 'boxen');
@@ -18,12 +18,12 @@ if (archiv) {
   $('#archivLink').href = '/boxen';
   $('#archivLink').textContent = 'Zurück zu den aktiven Boxen';
 }
-const felder = ['q', 'faellig', 'person', 'typ', 'stadt', 'sort', 'probleme', 'einwilligung'];
+const felder = ['q', 'faellig', 'person', 'typ', 'stadt', 'sort', 'probleme', 'einwilligung', 'dank'];
 const REIHENFOLGE = { ueberfaellig: 0, diese_woche: 1, spaeter: 2, eingezogen: 3 };
 
 const { data, error } = await sb
   .from('boxes_overview')
-  .select('id, code, title, location_type, street, house_number, zip, city, assigned_to, assigned_name, next_due_at, due_status, today, open_problems, lat, lng, retired_at, consent_given')
+  .select('id, code, title, location_type, street, house_number, zip, city, assigned_to, assigned_name, next_due_at, due_status, today, open_problems, lat, lng, retired_at, consent_given, last_thanked_at, dank_faellig')
   .eq('status', archiv ? 'eingezogen' : 'aktiv');
 
 // Anzahl im Archiv für den Link unter der Liste
@@ -65,6 +65,7 @@ function werte() {
     sort: $('#sort').value,
     probleme: $('#probleme').checked,
     einwilligung: $('#einwilligung').checked,
+    dank: $('#dank').checked,
   };
 }
 
@@ -81,6 +82,7 @@ function passt(b, w) {
   if (w.stadt && b.city !== w.stadt) return false;
   if (w.probleme && !b.open_problems) return false;
   if (w.einwilligung && b.consent_given) return false;
+  if (w.dank && !b.dank_faellig) return false;
   return true;
 }
 
@@ -91,7 +93,7 @@ const vergleich = {
   code: (a, b) => a.code.localeCompare(b.code, 'de', { numeric: true }),
 };
 
-function zeile(b) {
+function zeile(b, w) {
   const f = faelligkeit(b);
   return el('li', {},
     el('a', { class: 'boxzeile', href: `/box?id=${b.id}` },
@@ -111,6 +113,7 @@ function zeile(b) {
           : null,
         !Number.isFinite(b.lat) ? el('span', { class: 'hinweis-klein' }, 'Nicht auf der Karte') : null,
         !b.consent_given && !archiv ? el('span', { class: 'hinweis-klein einwilligung-fehlt' }, 'Einwilligung fehlt') : null,
+        w.dank ? el('span', { class: 'hinweis-klein' }, b.last_thanked_at ? t('Zuletzt bedankt: {datum}', { datum: datum(b.last_thanked_at) }) : t('Noch nie bedankt')) : null,
       ),
     ),
   );
@@ -120,7 +123,8 @@ function zeigen() {
   const w = werte();
   const treffer = alle.filter((b) => passt(b, w)).sort(vergleich[w.sort] || vergleich.faellig);
 
-  $('#liste').replaceChildren(...treffer.map(zeile));
+  $('#liste').replaceChildren(...treffer.map((b) => zeile(b, w)));
+  dankLeisteZeigen(w, treffer);
   $('#liste').hidden = treffer.length === 0;
 
   const leer = $('#leer');
@@ -146,7 +150,7 @@ function zeigen() {
         : tn(alle.length, '{n} aktive Box', '{n} aktive Boxen'))
     : t('{a} von {b} Boxen', { a: treffer.length, b: alle.length });
 
-  const aktiveFilter = ['faellig', 'person', 'typ', 'stadt'].filter((f) => w[f]).length + (w.probleme ? 1 : 0) + (w.einwilligung ? 1 : 0);
+  const aktiveFilter = ['faellig', 'person', 'typ', 'stadt'].filter((f) => w[f]).length + (w.probleme ? 1 : 0) + (w.einwilligung ? 1 : 0) + (w.dank ? 1 : 0);
   $('#filterAnzahl').textContent = aktiveFilter ? t('({n} aktiv)', { n: aktiveFilter }) : '';
 
   // Filter in der Adresszeile merken
@@ -159,6 +163,42 @@ function zeigen() {
   }
   history.replaceState(null, '', neu.toString() ? `?${neu}` : location.pathname);
 }
+
+// ---------- Dankeschön: Briefe drucken und alle als bedankt markieren (nur bei Filter „Dank fällig“) ----------
+
+let dankTreffer = [];
+function dankLeisteZeigen(w, treffer) {
+  dankTreffer = treffer;
+  const an = w.dank && !archiv && treffer.length > 0;
+  $('#dankLeiste').hidden = !an;
+  if (!an) return;
+  $('#dankDrucken').href = `/dankesbrief?ids=${treffer.map((b) => b.id).join(',')}`;
+  $('#dankDrucken').textContent = tn(treffer.length, 'Dankesbrief drucken', 'Dankesbriefe für alle {n} drucken');
+  $('#dankAlle').hidden = profil.role !== 'admin';
+  $('#dankAlle').textContent = tn(treffer.length, 'Als bedankt markieren', 'Alle {n} als bedankt markieren');
+}
+
+function heuteIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+$('#dankAlle').addEventListener('click', async (e) => {
+  const ids = dankTreffer.map((b) => b.id);
+  if (!ids.length) return;
+  if (!confirm(tn(ids.length, 'Für diese Box „Dank erledigt“ mit dem heutigen Datum eintragen?', 'Für alle {n} angezeigten Boxen „Dank erledigt“ mit dem heutigen Datum eintragen?'))) return;
+  const tag = heuteIso();
+  await beschaeftigt(e.currentTarget, t('Speichern …'), async () => {
+    const { data: ok, error: err } = await sb.from('boxes').update({ last_thanked_at: tag }).in('id', ids).select('id');
+    if (err) { meldung(box, 'fehler', fehlertext(err)); return; }
+    const erledigt = new Set((ok || []).map((x) => x.id));
+    for (const b of alle) {
+      if (erledigt.has(b.id)) { b.last_thanked_at = tag; b.dank_faellig = false; }
+    }
+    meldung(box, 'ok', tn(erledigt.size, 'Dank für {n} Box eingetragen.', 'Dank für {n} Boxen eingetragen.'));
+  });
+  zeigen();
+});
 
 $('#filter').addEventListener('input', zeigen);
 $('#filter').addEventListener('submit', (e) => e.preventDefault());

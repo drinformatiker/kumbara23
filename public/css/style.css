@@ -1016,3 +1016,46 @@ mark.platzhalter { background: var(--messing-hell); color: var(--tinte); padding
 }
 .karten-hinweis-zu:hover { background: var(--papier); }
 .karten-fenster-felder { display: grid; gap: 14px; margin: 12px 0 4px; }
+
+/* ---------- Dankeschön ---------- */
+
+.dank-bereich .dank-stand { margin: 0 0 12px; }
+.dank-marke {
+  display: inline-block; margin-left: 8px; padding: 2px 10px; font-size: 0.9rem; font-weight: 700;
+  color: var(--tinte); background: var(--messing-hell); border: 1px solid var(--messing); border-radius: 999px;
+}
+.dank-anders { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; margin-top: 10px; }
+.dank-anders .feld { margin: 0; }
+.dank-zeile { color: var(--leise); font-size: 0.95rem; }
+.dank-aktionen { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin: 16px 0 0; }
+
+/* Dankesbrief (Druckseite) */
+.dankesbrief {
+  max-width: 46rem; margin: 0 0 24px; padding: 32px 36px 40px;
+  background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius-gross);
+}
+.brief-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 36px; }
+.brief-kopf .marke { font-weight: 700; font-size: 1.3rem; }
+.brief-logo { max-width: 14rem; max-height: 5.5rem; object-fit: contain; }
+.brief-absender { display: grid; text-align: right; font-size: 0.85rem; color: var(--leise); line-height: 1.4; overflow-wrap: anywhere; }
+.brief-anschrift { display: grid; align-content: start; gap: 1px; margin-bottom: 32px; min-height: 7.5em; }
+.brief-ruecksende { font-size: 0.75rem; color: var(--leise); border-bottom: 1px solid var(--linie); padding-bottom: 2px; margin-bottom: 6px; width: max-content; max-width: 100%; }
+.brief-datum { text-align: right; margin: 0 0 28px; }
+.brief-text { max-width: none; }
+
+/* Vereinslogo in den Vereinsdaten */
+.logo-vorschau { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.logo-vorschau img { max-width: 12rem; max-height: 5rem; object-fit: contain; padding: 6px; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius-klein); }
+
+@media (max-width: 599px) {
+  .dankesbrief { padding: 20px 16px; }
+  .brief-kopf { flex-direction: column; }
+  .brief-absender { text-align: left; }
+}
+
+@media print {
+  .dankesbrief { border: 0; border-radius: 0; padding: 0; margin: 0; max-width: none; font-size: 11.5pt; break-after: page; }
+  .dankesbrief:last-child { break-after: auto; }
+  .brief-kopf { margin-bottom: 14mm; }
+  .brief-anschrift { margin-bottom: 12mm; }
+}

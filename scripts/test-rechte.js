@@ -318,6 +318,28 @@ async function main() {
     pruefe('Modul: Problem an fremder Box abgelehnt', !kNotizFremd.ok && kNotizFremd.text === 'Dafür fehlt dir die Berechtigung.', kNotizFremd.error?.code);
     if (kNotiz.id) await admin.c.from('box_notes').delete().eq('id', kNotiz.id);
 
+    // ---------- Dankeschön an Gastgeber ----------
+    const { data: dankVorher } = await vorstandAktiv.c.from('boxes_overview').select('dank_faellig, last_thanked_at').eq('id', eigeneBox.id).single();
+    pruefe('Dank: neue Box ist „Dank fällig“', dankVorher?.dank_faellig === true && dankVorher?.last_thanked_at === null, JSON.stringify(dankVorher));
+    const { data: dankEigen, error: dankEigenErr } = await vorstandAktiv.c.from('boxes').update({ last_thanked_at: heute }).eq('id', eigeneBox.id).select('last_thanked_at');
+    pruefe('Dank: Vorstand trägt „Dank erledigt“ an eigener Box ein', !dankEigenErr && dankEigen?.[0]?.last_thanked_at === heute, dankEigenErr?.message);
+    const { data: dankNach } = await vorstandAktiv.c.from('boxes_overview').select('dank_faellig').eq('id', eigeneBox.id).single();
+    pruefe('Dank: danach nicht mehr fällig', dankNach?.dank_faellig === false);
+    const { data: dankFremd } = await vorstandAktiv.c.from('boxes').update({ last_thanked_at: heute }).eq('id', fremdeBox.id).select('id');
+    pruefe('Dank: Vorstand trägt an fremder Box NICHTS ein', (dankFremd || []).length === 0);
+    const { error: dankZukunftErr } = await admin.c.from('boxes').update({ last_thanked_at: tagVersetzt(5) }).eq('id', eigeneBox.id);
+    pruefe('Dank: Datum in der Zukunft abgelehnt (23514)', dankZukunftErr?.code === '23514', dankZukunftErr?.code);
+    const { data: dankAlt } = await admin.c.from('boxes').update({ last_thanked_at: tagVersetzt(-320) }).eq('id', eigeneBox.id).select('id');
+    const { data: dankAltSicht } = await admin.c.from('boxes_overview').select('dank_faellig').eq('id', eigeneBox.id).single();
+    pruefe('Dank: letzter Dank vor über 10 Monaten → wieder fällig', dankAlt?.length === 1 && dankAltSicht?.dank_faellig === true);
+    const { data: dankLog } = await admin.c.from('audit_log').select('changed_by').eq('table_name', 'boxes').eq('record_id', eigeneBox.id)
+      .not('new_data->>last_thanked_at', 'is', null).order('changed_at', { ascending: true }).limit(1);
+    pruefe('Dank: Eintrag steht im Protokoll mit Vorstand als Urheber', dankLog?.[0]?.changed_by === vId);
+    await admin.c.from('boxes').update({ last_thanked_at: null }).eq('id', eigeneBox.id);
+    const { error: dankLaufV } = await vorstandAktiv.c.from('dank_laeufe').insert({ jahr: 2000 });
+    const { error: dankLaufA } = await admin.c.from('dank_laeufe').insert({ jahr: 2000 });
+    pruefe('Dank: Versand-Sperre nur über den Server beschreibbar', !!dankLaufV && !!dankLaufA);
+
     // ---------- Änderungsprotokoll: Filter nach Box ----------
     const boxFilter = `and(table_name.eq.boxes,record_id.eq.${eigeneBox.id}),new_data->>box_id.eq.${eigeneBox.id},old_data->>box_id.eq.${eigeneBox.id}`;
     const { data: boxLogAlle, error: boxLogErr } = await admin.c.from('audit_log').select('table_name').or(boxFilter);
@@ -470,6 +492,32 @@ async function main() {
 
     // ---------- E-Mail-Erinnerung ----------
     const { mailsBauen, erinnerungSenden } = require('../src/notify');
+    const { dankMailsBauen, dankStichtag } = require('../src/notify');
+    {
+      const leuteD = [
+        { id: 'A', full_name: 'Anna Admin', email: 'a@example.com', role: 'admin', notify_email: true, active: true, language: 'de' },
+        { id: 'T', full_name: 'Tarik Admin', email: 't@example.com', role: 'admin', notify_email: true, active: true, language: 'tr' },
+        { id: 'X', full_name: 'Aus Admin', email: 'x@example.com', role: 'admin', notify_email: false, active: true },
+        { id: 'V', full_name: 'Veli Vorstand', email: 'v@example.com', role: 'vorstand', notify_email: true, active: true },
+      ];
+      const db = (id, extra) => ({ id, code: id, title: `Laden ${id}`, street: 'Weg', house_number: '1', zip: '50667', city: 'Köln', status: 'aktiv', assigned_name: null, ...extra });
+      const dm = dankMailsBauen({
+        heute: '2026-12-15', appUrl: 'https://app.example', personen: leuteD,
+        boxen: [db('D1', { dank_faellig: true, last_thanked_at: null }), db('D2', { dank_faellig: true, last_thanked_at: '2025-12-01' }), db('D3', { dank_faellig: false, last_thanked_at: '2026-06-01' })],
+      });
+      const dmDe = dm.find((m) => m.an === 'a@example.com');
+      const dmTr = dm.find((m) => m.an === 't@example.com');
+      pruefe('Dank-Mail: nur an Admins mit Erinnerung, Vorstand bekommt keine', dm.length === 2 && !dm.some((m) => m.an === 'v@example.com' || m.an === 'x@example.com'));
+      pruefe('Dank-Mail: listet nur fällige Boxen, mit „noch nie“ und letztem Datum',
+        dmDe?.text.includes('Laden D1') && dmDe.text.includes('noch nie bedankt') && dmDe.text.includes('1.12.2025') && !dmDe.text.includes('Laden D3')
+        && dmDe.html.includes('/boxen?dank=1') && dmDe.betreff.includes('2 Boxen'));
+      pruefe('Dank-Mail: auf Türkisch für türkische Admins', dmTr?.betreff.includes('Teşekkür') && dmTr.text.includes('hiç teşekkür edilmedi'));
+      pruefe('Dank-Mail: keine Mail, wenn nichts fällig ist', dankMailsBauen({ heute: '2026-12-15', appUrl: 'x', personen: leuteD, boxen: [db('D3', { dank_faellig: false })] }).length === 0);
+      pruefe('Dank-Stichtag: am Tag und bis 30 Tage danach, nicht davor, ohne Datum nie',
+        dankStichtag('2025-12-15', '2026-12-15').faellig && dankStichtag('2025-12-15', '2027-01-14').faellig === false
+        && dankStichtag('2025-12-15', '2026-12-14').faellig === false && dankStichtag('2025-12-15', '2026-12-31').faellig
+        && dankStichtag(null, '2026-12-15').faellig === false && dankStichtag('2024-02-29', '2026-02-28').faellig);
+    }
     const box = (id, status, wer, extra = {}) => ({
       id, code: id, title: `Box ${id}`, street: 'Teststr.', house_number: '1', zip: '12345', city: 'Teststadt',
       lat: 50, lng: 7, assigned_to: wer, assigned_name: wer ? `Person ${wer}` : null,
@@ -627,6 +675,19 @@ async function main() {
     pruefe('Vereinsname auch im türkischen Formular', mitVereinTr.json.html?.includes(`Testverein ${kennung}`) && !mitVereinTr.json.html.includes('[Derneğin adı]'));
     const { data: vereinLog } = await admin.c.from('audit_log').select('changed_by').eq('table_name', 'verein').order('changed_at', { ascending: false }).limit(1);
     pruefe('Änderung der Vereinsdaten steht im Protokoll', vereinLog?.[0]?.changed_by === a.user.id);
+    const { data: vDank } = await vorstandAktiv.c.from('verein').update({ dank_datum: '2026-12-15', logo: 'data:image/png;base64,AAAA' }).eq('id', vereinVorher.id).select('id');
+    pruefe('Vereinsdaten: Vorstand ändert Dank-Datum und Logo NICHT', (vDank || []).length === 0);
+    const { error: logoSvgErr } = await admin.c.from('verein').update({ logo: '<svg onload=alert(1)>' }).eq('id', vereinVorher.id);
+    const { error: logoDataSvgErr } = await admin.c.from('verein').update({ logo: 'data:image/svg+xml;base64,PHN2Zz4=' }).eq('id', vereinVorher.id);
+    pruefe('Vereinsdaten: Logo nur als PNG/JPEG-Bild', !!logoSvgErr && !!logoDataSvgErr);
+    const { data: aDank, error: aDankErr } = await admin.c.from('verein')
+      .update({ dank_datum: '2026-12-15', logo: 'data:image/png;base64,iVBORw0KGgo=' }).eq('id', vereinVorher.id).select('dank_datum');
+    pruefe('Vereinsdaten: Admin setzt Dank-Datum und Logo', !aDankErr && aDank?.[0]?.dank_datum === '2026-12-15', aDankErr?.message);
+    const brief = await call('/api/inhalt/dankesbrief');
+    const briefTr = await call('/api/inhalt/dankesbrief?sprache=tr');
+    pruefe('Dankesbrief-Text (DE/TR) mit Vereinsname, Boxname bleibt Platzhalter',
+      brief.status === 200 && brief.json.html?.includes(`Testverein ${kennung}`) && brief.json.html.includes('[Name der Box]')
+      && briefTr.json.sprache === 'tr' && briefTr.json.html?.includes('[Kutunun adı]'), `Status ${brief.status}`);
     const { id: _id, einzeln: _e, updated_at: _u, ...vereinAlt } = vereinVorher;
     await service.from('verein').update(vereinAlt).eq('id', vereinVorher.id);
 
@@ -639,7 +700,7 @@ async function main() {
     const { markdownZuHtml } = require('../src/markdown');
     pruefe('Markdown: HTML und javascript:-Links werden nicht ausgeführt',
       !markdownZuHtml('<img src=x onerror=alert(1)> [x](javascript:alert(1))').match(/<img|href="javascript/));
-    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/bericht', '/js/bericht.js', '/js/bericht-rechnen.js', '/akquise', '/js/akquise.js', '/js/akquise-text.js', '/standort', '/js/standort.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/js/eintragen.js', '/js/karten-menue.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
+    for (const seite of ['/login', '/passwort', '/', '/profil', '/benutzer', '/datenschutz', '/js/datenschutz.js', '/bericht', '/js/bericht.js', '/js/bericht-rechnen.js', '/akquise', '/js/akquise.js', '/js/akquise-text.js', '/standort', '/js/standort.js', '/einwilligung', '/js/einwilligung.js', '/boxen', '/box', '/js/box-aktivitaet.js', '/dankesbrief', '/js/dankesbrief.js', '/js/eintragen.js', '/js/karten-menue.js', '/js/adresse-teilen.js', '/protokoll', '/js/protokoll.js', '/js/protokoll-text.js', '/offline', '/vendor/markercluster/leaflet.markercluster.js', '/vendor/leaflet/leaflet.js']) {
       const r = await fetch(BASE + seite);
       pruefe(`Seite ${seite} lädt`, r.status === 200 && Boolean(r.headers.get('content-security-policy')), `Status ${r.status}`);
     }

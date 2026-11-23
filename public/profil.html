@@ -110,7 +110,24 @@
         <textarea id="v_aufsichtsbehoerde" rows="2" maxlength="500"></textarea>
         <small>Die Behörde des Bundeslands, in dem der Verein seinen Sitz hat.</small>
       </div>
-      <p class="verein-links"><a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung ansehen</a> · <a href="/einwilligung">Einwilligungsformular ansehen</a></p>
+      <h3>Dankeschön an Gastgeber</h3>
+      <div class="raster-2">
+        <div class="feld">
+          <label for="v_dank_datum">Datum der jährlichen Dank-Erinnerung</label>
+          <input id="v_dank_datum" type="date">
+          <small>Nur Tag und Monat zählen: Die Mail an den Admin kommt jedes Jahr an diesem Tag (z. B. vor Ramadan oder Mitte Dezember). Leer = keine Mail.</small>
+        </div>
+        <div class="feld">
+          <label for="v_logo_datei">Vereinslogo für den Dankesbrief <small>(freiwillig)</small></label>
+          <input id="v_logo_datei" type="file" accept="image/png,image/jpeg">
+          <small>PNG oder JPG. Wird automatisch verkleinert.</small>
+          <div class="logo-vorschau" id="logoVorschau" hidden>
+            <img id="logoBild" alt="Vorschau des Vereinslogos">
+            <button class="textknopf" type="button" id="logoEntfernen">Logo entfernen</button>
+          </div>
+        </div>
+      </div>
+      <p class="verein-links"><a href="/datenschutz" target="_blank" rel="noopener">Datenschutzerklärung ansehen</a> · <a href="/einwilligung">Einwilligungsformular ansehen</a> · <a href="/dankesbrief?dank=1">Dankesbriefe ansehen</a></p>
       <button class="knopf" type="submit">Vereinsdaten speichern</button>
     </form>
 

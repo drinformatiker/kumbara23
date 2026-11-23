@@ -4,7 +4,7 @@
 // - Daten (Supabase, /api) und Kartenkacheln werden NIE gespeichert
 // Nach größeren Änderungen VERSION erhöhen, dann wird der alte Speicher gelöscht.
 
-const VERSION = 'qx-v7';
+const VERSION = 'qx-v8';
 const OFFLINE = '/offline';
 const VORAB = [OFFLINE, '/css/style.css', '/icons/icon-192.png', '/js/i18n.js', '/js/i18n-tr.js'];
 

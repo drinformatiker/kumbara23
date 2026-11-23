@@ -56,6 +56,13 @@ const TEXTE = {
     kontaktBetreff: '{app}: {anzahl} diese Woche', kontaktEinleitung: 'bei diesen möglichen neuen Standorten ist bis Sonntag, {datum}, ein Kontakt geplant:',
     kontaktSeit: 'Kontakt geplant seit {datum}', kontaktAm: 'Kontakt geplant am {datum}', ansprechpartner: 'Ansprechpartner',
     kontaktNachher: 'Nach dem Gespräch bitte in der App unter „Akquise“ den Stand eintragen',
+    dankBetreff: '{app}: Zeit für ein Dankeschön ({anzahl})', dankTitel: 'Zeit für ein Dankeschön',
+    dankEinleitung1: 'bei dieser Box ist ein Dankeschön an den Gastgeber fällig (noch nie bedankt oder zuletzt vor mehr als 10 Monaten):',
+    dankEinleitungN: 'bei diesen {n} Boxen ist ein Dankeschön an die Gastgeber fällig (noch nie bedankt oder zuletzt vor mehr als 10 Monaten):',
+    dankNie: 'noch nie bedankt', dankZuletzt: 'zuletzt bedankt am {datum}',
+    dankTipp: 'In der App unter „Boxen“ den Filter „Dank fällig“ wählen: dort Dankesbriefe drucken und „Dank erledigt“ eintragen.',
+    dankListe: 'Liste öffnen',
+    dankFuss: 'Diese Erinnerung kommt einmal im Jahr. Das Datum stellt der Admin unter {profil} → Vereinsdaten ein.',
   },
   tr: {
     locale: 'tr-TR',
@@ -76,6 +83,13 @@ const TEXTE = {
     kontaktBetreff: '{app}: bu hafta {anzahl}', kontaktEinleitung: 'bu olası yeni yerlerle pazar gününe ({datum}) kadar görüşme planlandı:',
     kontaktSeit: '{datum} tarihinden beri görüşme bekliyor', kontaktAm: 'Planlanan görüşme: {datum}', ansprechpartner: 'İlgili kişi',
     kontaktNachher: 'Görüşmeden sonra lütfen uygulamada „Akquise“ altında durumu kaydet',
+    dankBetreff: '{app}: Teşekkür zamanı ({anzahl})', dankTitel: 'Teşekkür zamanı',
+    dankEinleitung1: 'bu kutunun ev sahibine teşekkür etme zamanı geldi (hiç teşekkür edilmedi veya son teşekkür 10 aydan eski):',
+    dankEinleitungN: 'bu {n} kutunun ev sahiplerine teşekkür etme zamanı geldi (hiç teşekkür edilmedi veya son teşekkür 10 aydan eski):',
+    dankNie: 'hiç teşekkür edilmedi', dankZuletzt: 'son teşekkür: {datum}',
+    dankTipp: 'Uygulamada „Kutular“ altında „Teşekkür zamanı“ filtresini seç: oradan teşekkür mektuplarını yazdır ve „Teşekkür edildi“ olarak kaydet.',
+    dankListe: 'Listeyi aç',
+    dankFuss: 'Bu hatırlatma yılda bir kez gelir. Tarihi yönetici {profil} → Dernek bilgileri altında ayarlar.',
   },
 };
 
@@ -157,7 +171,7 @@ function boxHtml(b, heute, appUrl, s, { mitPerson = false } = {}) {
   </td></tr>`;
 }
 
-function rahmenHtml(titel, inhalt, appUrl, s, sprache) {
+function rahmenHtml(titel, inhalt, appUrl, s, sprache, fuss = s.T.fuss) {
   const profilLink = `<a href="${esc(`${appUrl}/profil`)}" style="color:#1f5c55;">${esc(s.T.profil)}</a>`;
   return `<!doctype html><html lang="${sprache === 'tr' ? 'tr' : 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titel)}</title></head><body style="margin:0;background:#eef3f0;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#17302c;font-size:16px;line-height:1.5;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f0;"><tr><td align="center" style="padding:24px 12px;">
@@ -169,7 +183,7 @@ function rahmenHtml(titel, inhalt, appUrl, s, sprache) {
 </td></tr>
 <tr><td style="padding:0 24px 20px;">${inhalt}</td></tr>
 <tr><td style="padding:14px 24px 20px;border-top:1px solid #cbd6d0;font-size:13px;color:#4a5f5a;">
-  ${esc(s.T.fuss).replace('{profil}', profilLink)}
+  ${esc(fuss).replace('{profil}', profilLink)}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
@@ -355,6 +369,81 @@ function mailsBauen({ boxen, personen, probleme, kontakte = [], heute, appUrl })
   return mails;
 }
 
+// ---------- Dankeschön an Gastgeber (einmal im Jahr, nur an Admins) ----------
+
+/**
+ * @param {object} d
+ * @param {Array} d.boxen     Zeilen aus boxes_overview mit dank_faellig = true
+ * @param {Array} d.personen  Profile
+ * @param {string} d.heute
+ * @param {string} d.appUrl
+ */
+function dankMailsBauen({ boxen, personen, heute, appUrl }) {
+  const faellig = boxen.filter((b) => b.status === 'aktiv' && b.dank_faellig)
+    .sort((a, b) => (a.last_thanked_at || '').localeCompare(b.last_thanked_at || '') || a.title.localeCompare(b.title, 'de'));
+  if (!faellig.length) return [];
+  const listeUrl = `${appUrl}/boxen?dank=1`;
+  const mails = [];
+  for (const p of personen.filter((x) => x.active && x.notify_email && x.email && x.role === 'admin')) {
+    const sprache = p.language === 'tr' ? 'tr' : 'de';
+    const s = sprachText(sprache);
+    const vorname = (p.full_name || '').split(' ')[0];
+    const hallo = vorname ? s.tx('hallo', { name: vorname }) : s.tx('hallo0');
+    const einleitung = faellig.length === 1 ? s.tx('dankEinleitung1') : s.tx('dankEinleitungN', { n: faellig.length });
+    const zuletzt = (b) => (b.last_thanked_at ? s.tx('dankZuletzt', { datum: datumOhneTag(b.last_thanked_at, s.T) }) : s.T.dankNie);
+    const wer = (b) => `${s.T.zustaendig}: ${b.assigned_name || s.T.niemand}`;
+
+    const text = [
+      `${hallo},\n\n${einleitung}`,
+      faellig.map((b) => `- ${b.title} (${b.code})\n  ${adresse(b)}\n  ${zuletzt(b)}, ${wer(b)}`).join('\n\n'),
+      s.T.dankTipp,
+      `${s.T.dankListe}: ${listeUrl}\n\n${s.T.gruss}\n${APP_NAME}`,
+    ].join('\n\n');
+
+    const zeilen = faellig.map((b) => `
+  <tr><td style="padding:12px 0;border-top:1px solid #cbd6d0;">
+    <div style="font-weight:700;"><a href="${esc(`${appUrl}/box?id=${b.id}`)}" style="color:#17302c;">${esc(b.title)}</a>
+      <span style="font-weight:400;color:#4a5f5a;font-size:14px;"> ${esc(b.code)}</span></div>
+    <div style="color:#4a5f5a;">${esc(adresse(b))}</div>
+    <div style="color:${b.last_thanked_at ? '#4a5f5a' : '#b54708'};font-weight:700;">${esc(zuletzt(b))}</div>
+    <div style="color:#4a5f5a;">${esc(wer(b))}</div>
+  </td></tr>`).join('');
+
+    mails.push({
+      an: p.email,
+      name: p.full_name,
+      art: 'dank',
+      sprache,
+      boxen: faellig.length,
+      betreff: s.tx('dankBetreff', { app: APP_NAME, anzahl: anzahl(faellig.length, s.T.box1, s.T.boxN) }),
+      text,
+      html: rahmenHtml(s.T.dankTitel, `
+        <p style="margin:0 0 8px;">${esc(hallo)},</p>
+        <p style="margin:0 0 8px;">${esc(einleitung)}</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${zeilen}</table>
+        <p style="margin:16px 0 0;padding:10px 12px;background:#f6ead2;border-left:4px solid #c4912f;border-radius:0 10px 10px 0;">${esc(s.T.dankTipp)}</p>
+        <p style="margin:20px 0 0;"><a href="${esc(listeUrl)}" style="display:inline-block;background:#1f5c55;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">${esc(s.T.dankListe)}</a></p>`,
+      appUrl, s, sprache, s.T.dankFuss),
+    });
+  }
+  return mails;
+}
+
+/**
+ * Stichtag der Dank-Erinnerung in diesem Jahr (nur Tag und Monat von dankDatum zählen).
+ * Gibt zurück, ob heute gesendet werden soll: Stichtag erreicht und höchstens 30 Tage vorbei.
+ */
+function dankStichtag(dankDatum, heute) {
+  if (!dankDatum) return { faellig: false, stichtag: null };
+  const jahr = Number(heute.slice(0, 4));
+  let mmtt = dankDatum.slice(5, 10);
+  const schaltjahr = (jahr % 4 === 0 && jahr % 100 !== 0) || jahr % 400 === 0;
+  if (mmtt === '02-29' && !schaltjahr) mmtt = '02-28';
+  const stichtag = `${jahr}-${mmtt}`;
+  const tage = tageZwischen(stichtag, heute);
+  return { faellig: tage >= 0 && tage <= 30, stichtag, jahr };
+}
+
 // ---------- Daten laden (service_role, nur serverseitig) ----------
 
 async function datenLaden() {
@@ -487,20 +576,119 @@ async function erinnerungSenden({ probelauf = false, testAn = '', erzwingen = fa
   return { ...ergebnis, mails };
 }
 
-// ---------- Zeitplan in der App (Montag ab 7:00 Berlin) ----------
+/**
+ * Jährliche Dank-Erinnerung an die Admins.
+ * Ohne `jahr` gilt das laufende Jahr. Sperre: Tabelle dank_laeufe (ein Eintrag pro Jahr).
+ */
+async function dankErinnerungSenden({ probelauf = false, testAn = '', erzwingen = false, log = console.log, jetzt = new Date() } = {}) {
+  const appUrl = (process.env.APP_URL || 'http://localhost:3100').replace(/\/$/, '');
+  const heute = berlinHeute(jetzt);
+  const jahr = Number(heute.slice(0, 4));
+  const echt = !probelauf && !testAn;
+
+  if (!probelauf) smtpPruefen();
+
+  if (echt) {
+    const { error } = await adminClient.from('dank_laeufe').insert({ jahr });
+    if (error) {
+      if (error.code === '23505' && !erzwingen) {
+        log(`Die Dank-Erinnerung für ${jahr} wurde schon gesendet. Nichts zu tun (mit --erzwingen trotzdem senden).`);
+        return { uebersprungen: true, mails: [] };
+      }
+      if (error.code !== '23505') throw error;
+    }
+  }
+  const freigeben = async () => {
+    if (echt) await adminClient.from('dank_laeufe').delete().eq('jahr', jahr).is('finished_at', null);
+  };
+
+  let mails;
+  try {
+    const [boxen, personen] = await Promise.all([
+      adminClient.from('boxes_overview')
+        .select('id, code, title, street, house_number, zip, city, assigned_to, assigned_name, status, last_thanked_at, dank_faellig')
+        .eq('status', 'aktiv').eq('dank_faellig', true),
+      adminClient.from('profiles').select('id, full_name, email, role, notify_email, active, language'),
+    ]);
+    if (boxen.error || personen.error) throw boxen.error || personen.error;
+    mails = dankMailsBauen({ boxen: boxen.data, personen: personen.data, heute, appUrl });
+  } catch (err) {
+    await freigeben();
+    throw err;
+  }
+  log(`${mails.length} Dank-Erinnerung(en) für ${jahr} (heute ${heute}).`);
+
+  if (probelauf) {
+    for (const m of mails) {
+      log(`\n==================== An: ${m.name} <${m.an}> (${m.art}) ====================\nBetreff: ${m.betreff}\n\n${m.text}`);
+    }
+    return { probelauf: true, mails };
+  }
+
+  const ergebnis = { gesendet: [], fehler: [] };
+  if (mails.length) {
+    const transport = transportAnlegen();
+    for (const m of mails) {
+      try {
+        await transport.sendMail({
+          from: process.env.MAIL_FROM,
+          to: testAn || m.an,
+          subject: testAn ? `[TEST für ${m.an}] ${m.betreff}` : m.betreff,
+          text: m.text,
+          html: m.html,
+        });
+        ergebnis.gesendet.push({ an: m.an, art: m.art, boxen: m.boxen });
+        log(`Gesendet: ${m.betreff} → ${testAn || m.an}`);
+      } catch (err) {
+        ergebnis.fehler.push({ an: m.an, fehler: err.message });
+        log(`FEHLER bei ${m.an}: ${err.message}`);
+      }
+    }
+    transport.close();
+    if (echt && !ergebnis.gesendet.length) {
+      await freigeben();
+      throw new Error(`Keine Mail konnte gesendet werden: ${ergebnis.fehler.map((f) => f.fehler).join('; ')}`);
+    }
+  }
+  if (echt) {
+    await adminClient.from('dank_laeufe').update({ finished_at: new Date().toISOString(), result: ergebnis }).eq('jahr', jahr);
+  }
+  return { ...ergebnis, mails };
+}
+
+// ---------- Zeitplan in der App (Montag ab 7:00 Berlin; Dank-Erinnerung am Stichtag ab 7:00) ----------
 
 function zeitplanStarten({ log = console.log } = {}) {
   let laeuft = false;
+  let dankGeprueft = ''; // Tag, an dem die Dank-Erinnerung zuletzt geprüft wurde
   const pruefen = async () => {
     const z = berlinZeit();
-    // Montag ab 7:00 bis Mitternacht: falls der Server um 7 Uhr aus war, wird nachgeholt.
-    // Doppelversand verhindert die Tabelle mail_runs.
-    if (z.wochentag !== 'Mon' || z.stunde < 7 || laeuft) return;
+    if (z.stunde < 7 || laeuft) return;
     laeuft = true;
     try {
-      await erinnerungSenden({ log: (t) => log(`[Erinnerung] ${t}`) });
-    } catch (err) {
-      log(`[Erinnerung] FEHLER: ${err.message}`);
+      // Montag ab 7:00 bis Mitternacht: falls der Server um 7 Uhr aus war, wird nachgeholt.
+      // Doppelversand verhindert die Tabelle mail_runs.
+      if (z.wochentag === 'Mon') {
+        try {
+          await erinnerungSenden({ log: (t) => log(`[Erinnerung] ${t}`) });
+        } catch (err) {
+          log(`[Erinnerung] FEHLER: ${err.message}`);
+        }
+      }
+      // Dank-Erinnerung: einmal am Tag prüfen, ob der Stichtag erreicht ist (bis 30 Tage nachholen).
+      const heute = berlinHeute();
+      if (dankGeprueft !== heute) {
+        dankGeprueft = heute;
+        try {
+          const { data: verein } = await adminClient.from('verein').select('dank_datum').maybeSingle();
+          if (dankStichtag(verein?.dank_datum, heute).faellig) {
+            await dankErinnerungSenden({ log: (t) => log(`[Dank] ${t}`) });
+          }
+        } catch (err) {
+          dankGeprueft = ''; // beim nächsten Durchlauf erneut versuchen
+          log(`[Dank] FEHLER: ${err.message}`);
+        }
+      }
     } finally {
       laeuft = false;
     }
@@ -508,7 +696,9 @@ function zeitplanStarten({ log = console.log } = {}) {
   const timer = setInterval(pruefen, 5 * 60 * 1000);
   timer.unref();
   setTimeout(pruefen, 10 * 1000).unref();
-  log('Zeitplan für die Montags-Erinnerung ist aktiv (Montag ab 7:00 Uhr).');
+  log('Zeitplan für die Erinnerungen ist aktiv (Montag ab 7:00 Uhr, Dankeschön am Stichtag aus den Vereinsdaten).');
 }
 
-module.exports = { mailsBauen, erinnerungSenden, zeitplanStarten, berlinHeute, wochenMontag };
+module.exports = {
+  mailsBauen, erinnerungSenden, dankMailsBauen, dankStichtag, dankErinnerungSenden, zeitplanStarten, berlinHeute, wochenMontag,
+};

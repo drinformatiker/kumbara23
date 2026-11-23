@@ -213,6 +213,26 @@
         <button class="knopf gefahr-leise" type="button" id="entfernen" hidden>Archivieren oder löschen …</button>
       </div>
     </form>
+
+    <section class="tafel dank-bereich" id="dankBereich" aria-labelledby="dankTitel" hidden>
+      <h2 id="dankTitel">Dankeschön an den Gastgeber</h2>
+      <p class="dank-stand"><span id="dankStand"></span><span class="dank-marke" id="dankMarke" hidden>Dank fällig</span></p>
+      <div id="dankKnoepfe" class="druck-knoepfe">
+        <button class="knopf" type="button" id="dankHeute">Dank erledigt (heute)</button>
+        <button class="textknopf" type="button" id="dankAndersZeigen" aria-expanded="false" aria-controls="dankAnders">Anderes Datum …</button>
+      </div>
+      <div class="dank-anders" id="dankAnders" hidden>
+        <div class="feld">
+          <label for="dankDatum">Bedankt am</label>
+          <input id="dankDatum" type="date">
+        </div>
+        <button class="knopf zweit" type="button" id="dankDatumSpeichern">Speichern</button>
+      </div>
+      <p class="dank-zeile" id="dankNurLesen" hidden>Eintragen kann nur, wer für die Box zuständig ist, oder der Admin.</p>
+      <p class="dank-aktionen"><a id="dankBrief" href="/dankesbrief">Dankesbrief drucken</a></p>
+      <div id="dankMeldung" hidden></div>
+    </section>
+
     <details class="tafel verlauf-box" id="aenderungsverlauf" hidden>
       <summary>Änderungsverlauf</summary>
       <ol class="liste protokoll-liste" id="verlaufListe"></ol>

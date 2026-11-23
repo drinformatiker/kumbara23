@@ -839,3 +839,49 @@ form.addEventListener('submit', async (e) => {
       .catch((err) => hinweis(`${t('Position übernommen.')} ${fehlertext(err)}`, 'warnung'));
   }
 }
+
+// ---------- Dankeschön an den Gastgeber ----------
+// Letzter Dank (boxes.last_thanked_at) eintragen: Admin oder Zuständiger, nur aktive Boxen.
+if (daten && daten.status === 'aktiv') {
+  const dankMeldung = $('#dankMeldung');
+  $('#dankBereich').hidden = false;
+  $('#dankBrief').href = `/dankesbrief?id=${daten.id}`;
+  $('#dankKnoepfe').hidden = !darfBearbeiten;
+  $('#dankNurLesen').hidden = darfBearbeiten;
+  $('#dankDatum').max = heute();
+
+  const dankZeigen = () => {
+    $('#dankStand').textContent = daten.last_thanked_at
+      ? t('Zuletzt bedankt am {datum}.', { datum: datum(daten.last_thanked_at) })
+      : t('Noch nie bedankt.');
+    $('#dankMarke').hidden = !daten.dank_faellig;
+    $('#dankDatum').value = daten.last_thanked_at || heute();
+  };
+
+  const dankSpeichern = async (knopf, tag) => {
+    if (!tag) { meldung(dankMeldung, 'fehler', t('Bitte ein Datum wählen.')); return; }
+    if (tag > heute()) { meldung(dankMeldung, 'fehler', t('Das Datum darf nicht in der Zukunft liegen.')); return; }
+    await beschaeftigt(knopf, t('Speichern …'), async () => {
+      const { data, error } = await sb.from('boxes').update({ last_thanked_at: tag }).eq('id', daten.id).select('id');
+      if (error || !data?.length) {
+        meldung(dankMeldung, 'fehler', error ? fehlertext(error) : t('Dafür fehlt dir die Berechtigung.'));
+        return;
+      }
+      await statusNeuLaden();
+      dankZeigen();
+      $('#dankAnders').hidden = true;
+      $('#dankAndersZeigen').setAttribute('aria-expanded', 'false');
+      meldung(dankMeldung, 'ok', t('Dank vom {datum} eingetragen.', { datum: datum(tag) }));
+    });
+  };
+
+  $('#dankHeute').addEventListener('click', (e) => dankSpeichern(e.currentTarget, heute()));
+  $('#dankAndersZeigen').addEventListener('click', (e) => {
+    const zu = !$('#dankAnders').hidden;
+    $('#dankAnders').hidden = zu;
+    e.currentTarget.setAttribute('aria-expanded', String(!zu));
+    if (!zu) $('#dankDatum').focus();
+  });
+  $('#dankDatumSpeichern').addEventListener('click', (e) => dankSpeichern(e.currentTarget, $('#dankDatum').value));
+  dankZeigen();
+}

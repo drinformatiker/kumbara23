@@ -8,14 +8,16 @@ const { adminClient } = require('../supabase');
 
 const router = express.Router();
 const ORDNER = path.join(__dirname, '..', '..', 'content');
-const ERLAUBT = new Set(['datenschutz', 'einwilligung']);
+const ERLAUBT = new Set(['datenschutz', 'einwilligung', 'dankesbrief']);
 
-// Platzhalter in den Texten → Feld in der Tabelle „verein“ (vom Admin im Profil gepflegt)
+// Platzhalter in den Texten → Feld in der Tabelle „verein“ (vom Admin im Profil gepflegt).
+// [Name der Box] / [Kutunun adı] im Dankesbrief setzt die Druckseite ein.
 const PLATZHALTER = {
   'Vereinsname': 'name', 'Derneğin adı': 'name',
   'Straße und Hausnummer': 'strasse',
   'PLZ und Ort': 'plz_ort',
   'Namen der vertretungsberechtigten Vorstandsmitglieder': 'vertreten_durch',
+  'Vertreten durch': 'vertreten_durch', 'Temsilci': 'vertreten_durch',
   'E-Mail-Adresse des Vereins': 'email', 'derneğin e-posta adresi': 'email',
   'E-Mail-Adresse für Datenschutzfragen': 'datenschutz_email',
   'Adresse der Webseite': 'webseite', 'web sitesinin adresi': 'webseite',

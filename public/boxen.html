@@ -74,6 +74,10 @@
             <input id="einwilligung" type="checkbox">
             Nur ohne Einwilligung
           </label>
+          <label class="schalter">
+            <input id="dank" type="checkbox">
+            Dank fällig (Dankeschön an Gastgeber)
+          </label>
         </div>
         <button class="textknopf" type="button" id="zuruecksetzen">Filter zurücksetzen</button>
       </details>
@@ -81,6 +85,10 @@
 
     <ul class="liste boxliste" id="liste"></ul>
     <p class="leer" id="leer" hidden></p>
+    <p class="dank-aktionen" id="dankLeiste" hidden>
+      <a class="knopf zweit" id="dankDrucken" href="/dankesbrief?dank=1">Dankesbriefe drucken</a>
+      <button class="knopf" type="button" id="dankAlle" hidden>Alle als bedankt markieren</button>
+    </p>
     <p class="archiv-link"><a id="archivLink" href="/boxen?archiv=1">Archiv ansehen</a><span id="berichtLink"> · <a href="/bericht">Bericht (Jahresbericht)</a></span></p>
   </main>
 
