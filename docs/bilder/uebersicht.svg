@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="Skizze der Übersicht: Liste der Boxen links, Karte mit farbigen Pins rechts, geöffnetes Rechtsklick-Menü">
+  <defs>
+    <clipPath id="rahmen"><rect width="960" height="560" rx="16"/></clipPath>
+    <filter id="schatten" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#17302c" flood-opacity="0.25"/></filter>
+    <g id="pin">
+      <path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28.4 17 42.5 17 42.5S32.5 28.4 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5z" stroke="#fff" stroke-width="2"/>
+      <circle cx="17" cy="16.5" r="9" fill="#fff"/><rect x="11" y="13.5" width="12" height="4.5" rx="2.2" fill="#17302c"/>
+    </g>
+  </defs>
+  <g clip-path="url(#rahmen)" font-family="'Atkinson Hyperlegible Next','Segoe UI',Roboto,Arial,sans-serif">
+    <rect width="960" height="560" fill="#eef3f0"/>
+
+    <!-- Kopf -->
+    <rect width="960" height="52" fill="#fff"/>
+    <rect y="51" width="960" height="1" fill="#cbd6d0"/>
+    <rect x="20" y="22" width="30" height="8" rx="4" fill="#17302c"/><rect x="20" y="28" width="30" height="2.5" rx="1.2" fill="#c4912f"/>
+    <text x="60" y="32" font-size="17" font-weight="700" fill="#17302c">QutîyaXeri</text>
+    <g font-size="13" fill="#4a5f5a">
+      <text x="380" y="32" font-weight="700" fill="#1f5c55">Übersicht</text><text x="460" y="32">Boxen</text><text x="520" y="32">Akquise</text><text x="590" y="32">Bericht</text><text x="655" y="32">Profil</text>
+    </g>
+
+    <!-- Liste links -->
+    <rect x="0" y="52" width="330" height="508" fill="#fff"/>
+    <rect x="329" y="52" width="1" height="508" fill="#cbd6d0"/>
+    <text x="22" y="90" font-size="22" font-weight="700" fill="#17302c">Hallo Test</text>
+    <text x="22" y="112" font-size="12.5" fill="#4a5f5a">Du bist für 4 Boxen zuständig, davon 2 überfällig.</text>
+    <rect x="22" y="126" width="286" height="32" rx="8" fill="#fff" stroke="#cbd6d0"/>
+    <text x="36" y="147" font-size="12.5" fill="#8a9a95">Box, Adresse oder Person suchen</text>
+    <g font-size="12">
+      <rect x="22" y="168" width="58" height="26" rx="13" fill="#1f5c55"/><text x="35" y="185" fill="#fff" font-weight="700">Alle 8</text>
+      <rect x="86" y="168" width="98" height="26" rx="13" fill="#fff" stroke="#cbd6d0"/><circle cx="99" cy="181" r="4" fill="#b42318"/><text x="108" y="185" fill="#17302c">Überfällig 2</text>
+      <rect x="190" y="168" width="104" height="26" rx="13" fill="#fff" stroke="#cbd6d0"/><circle cx="203" cy="181" r="4" fill="#2e7d32"/><text x="212" y="185" fill="#17302c">In Ordnung 5</text>
+    </g>
+    <g font-size="12.5">
+      <rect x="0" y="208" width="330" height="1" fill="#cbd6d0"/>
+      <rect x="0" y="209" width="4" height="82" fill="#1f5c55"/>
+      <text x="22" y="232" font-size="15" font-weight="700" fill="#17302c">Demo Kiosk Ehrenfeld</text>
+      <text x="22" y="251" fill="#4a5f5a">Venloer Straße 300, 50823 Köln</text>
+      <text x="22" y="272" fill="#b42318" font-weight="700">Seit 22 Tagen überfällig</text>
+      <rect x="0" y="291" width="330" height="1" fill="#cbd6d0"/>
+      <text x="22" y="315" font-size="15" font-weight="700" fill="#17302c">Demo Café Deutz</text>
+      <text x="22" y="334" fill="#4a5f5a">Deutzer Freiheit 70, 50679 Köln</text>
+      <text x="22" y="355" fill="#2e7d32" font-weight="700">Fällig am 4.2.2027</text>
+      <rect x="0" y="374" width="330" height="1" fill="#cbd6d0"/>
+      <text x="22" y="398" font-size="15" font-weight="700" fill="#17302c">Demo Friseur Sülz</text>
+      <text x="22" y="417" fill="#4a5f5a">Berrenrather Straße 200, 50937 Köln</text>
+      <text x="22" y="438" fill="#b54708" font-weight="700">Diese Woche fällig</text>
+      <rect x="0" y="457" width="330" height="1" fill="#cbd6d0"/>
+      <text x="22" y="481" font-size="15" font-weight="700" fill="#17302c">Demo Bäckerei am Dom</text>
+      <text x="22" y="500" fill="#4a5f5a">Hohe Straße 12, 50667 Köln</text>
+      <text x="22" y="521" fill="#2e7d32" font-weight="700">Fällig am 4.2.2027</text>
+    </g>
+
+    <!-- Karte rechts (gezeichnet) -->
+    <rect x="330" y="52" width="630" height="508" fill="#e8efe9"/>
+    <g fill="#d3e6cf"><path d="M330 52h160l-40 120-120 30z"/><path d="M800 380l160-40v220H760z"/></g>
+    <path d="M700 52 C 680 180, 760 260, 720 380 S 660 520, 690 560" fill="none" stroke="#b9d6e6" stroke-width="34"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round">
+      <path d="M330 300 C 470 280, 560 330, 960 250" stroke-width="12"/>
+      <path d="M480 52 C 500 200, 470 380, 540 560" stroke-width="10"/>
+      <path d="M330 450 C 520 430, 760 470, 960 440" stroke-width="8"/>
+      <path d="M600 52 C 610 150, 650 220, 960 150" stroke-width="7"/>
+    </g>
+    <g fill="none" stroke="#f3d58d" stroke-linecap="round">
+      <path d="M330 300 C 470 280, 560 330, 960 250" stroke-width="5"/>
+    </g>
+    <use href="#pin" x="462" y="246" fill="#b42318"/>
+    <use href="#pin" x="776" y="300" fill="#2e7d32"/>
+    <use href="#pin" x="560" y="430" fill="#b54708"/>
+    <use href="#pin" x="640" y="180" fill="#2e7d32"/>
+    <use href="#pin" x="860" y="200" fill="#b42318"/>
+    <circle cx="877" cy="200" r="9" fill="#b42318" stroke="#fff" stroke-width="2"/><text x="873.5" y="205" font-size="12" font-weight="700" fill="#fff">!</text>
+    <g><circle cx="700" cy="410" r="20" fill="#1f5c55" stroke="#fff" stroke-width="3"/><text x="694" y="416" font-size="15" font-weight="700" fill="#fff">3</text></g>
+
+    <!-- Legende -->
+    <rect x="344" y="520" width="300" height="28" rx="8" fill="#fff" fill-opacity="0.95"/>
+    <g font-size="12" fill="#17302c">
+      <circle cx="358" cy="534" r="5" fill="#b42318"/><text x="367" y="538">Überfällig</text>
+      <circle cx="444" cy="534" r="5" fill="#b54708"/><text x="453" y="538">Diese Woche</text>
+      <circle cx="546" cy="534" r="5" fill="#2e7d32"/><text x="555" y="538">In Ordnung</text>
+    </g>
+
+    <!-- Rechtsklick-Menü -->
+    <g filter="url(#schatten)">
+      <rect x="490" y="262" width="230" height="230" rx="10" fill="#fff" stroke="#cbd6d0"/>
+    </g>
+    <text x="504" y="288" font-size="14" font-weight="700" fill="#1f5c55">Demo Kiosk Ehrenfeld</text>
+    <text x="504" y="306" font-size="11.5" fill="#4a5f5a">DEMO-01 · Venloer Straße 300</text>
+    <text x="504" y="323" font-size="11.5" font-weight="700" fill="#b42318">Seit 22 Tagen überfällig</text>
+    <rect x="498" y="332" width="214" height="2" fill="#c4912f"/>
+    <rect x="496" y="340" width="218" height="28" rx="6" fill="#1f5c55"/>
+    <g font-size="13">
+      <text x="506" y="359" fill="#fff" font-weight="700">Jetzt geleert</text>
+      <text x="506" y="389" fill="#17302c">Geleert an anderem Tag …</text>
+      <text x="506" y="417" fill="#17302c">Problem melden / Notiz …</text>
+      <text x="506" y="445" fill="#17302c">Route</text>
+      <text x="506" y="473" fill="#17302c">Box öffnen</text>
+    </g>
+  </g>
+  <rect x="0.5" y="0.5" width="959" height="559" rx="16" fill="none" stroke="#cbd6d0"/>
+</svg>

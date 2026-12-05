@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 560" width="300" height="560" role="img" aria-label="Skizze der Handy-Ansicht: Karte oben, Leiste mit großen Knöpfen unten">
+  <defs>
+    <clipPath id="bildschirm"><rect x="14" y="14" width="272" height="532" rx="30"/></clipPath>
+    <g id="pin">
+      <path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28.4 17 42.5 17 42.5S32.5 28.4 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5z" stroke="#fff" stroke-width="2"/>
+      <circle cx="17" cy="16.5" r="9" fill="#fff"/><rect x="11" y="13.5" width="12" height="4.5" rx="2.2" fill="#17302c"/>
+    </g>
+  </defs>
+  <rect x="2" y="2" width="296" height="556" rx="40" fill="#17302c"/>
+  <g clip-path="url(#bildschirm)" font-family="'Atkinson Hyperlegible Next','Segoe UI',Roboto,Arial,sans-serif">
+    <rect x="14" y="14" width="272" height="532" fill="#e8efe9"/>
+    <rect x="14" y="14" width="272" height="54" fill="#fff"/>
+    <rect x="30" y="40" width="24" height="7" rx="3.5" fill="#17302c"/><rect x="30" y="45" width="24" height="2.2" rx="1.1" fill="#c4912f"/>
+    <text x="62" y="49" font-size="15" font-weight="700" fill="#17302c">QutîyaXeri</text>
+    <!-- Karte -->
+    <path d="M200 68 C 180 150, 240 200, 210 290" fill="none" stroke="#b9d6e6" stroke-width="24"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round">
+      <path d="M14 170 C 100 150, 180 190, 286 150" stroke-width="9"/>
+      <path d="M90 68 C 100 140, 80 220, 120 300" stroke-width="7"/>
+    </g>
+    <use href="#pin" x="70" y="120" fill="#b42318"/>
+    <use href="#pin" x="150" y="180" fill="#2e7d32"/>
+    <use href="#pin" x="226" y="110" fill="#b54708"/>
+    <!-- Leiste unten -->
+    <rect x="14" y="250" width="272" height="296" rx="18" fill="#fff"/>
+    <text x="32" y="282" font-size="15" font-weight="700" fill="#1f5c55">Demo Kiosk Ehrenfeld</text>
+    <text x="32" y="301" font-size="11.5" fill="#4a5f5a">DEMO-01 · Venloer Straße 300</text>
+    <text x="32" y="319" font-size="11.5" font-weight="700" fill="#b42318">Seit 22 Tagen überfällig</text>
+    <rect x="26" y="330" width="248" height="2" fill="#c4912f"/>
+    <g font-size="14">
+      <text x="34" y="362" fill="#1f5c55" font-weight="700">Jetzt geleert</text>
+      <rect x="26" y="374" width="248" height="1" fill="#eef3f0"/>
+      <text x="34" y="400" fill="#17302c">Geleert an anderem Tag …</text>
+      <rect x="26" y="412" width="248" height="1" fill="#eef3f0"/>
+      <text x="34" y="438" fill="#17302c">Problem melden / Notiz …</text>
+      <rect x="26" y="450" width="248" height="1" fill="#eef3f0"/>
+      <text x="34" y="476" fill="#17302c">Route</text>
+    </g>
+    <rect x="26" y="494" width="248" height="38" rx="10" fill="#eef3f0"/>
+    <text x="118" y="518" font-size="14" font-weight="700" fill="#1f5c55">Abbrechen</text>
+  </g>
+  <rect x="120" y="22" width="60" height="6" rx="3" fill="#17302c"/>
+</svg>

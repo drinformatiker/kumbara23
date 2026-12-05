@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="300" height="400" role="img" aria-label="Skizze eines gedruckten Dankesbriefs an einen Gastgeber">
+  <defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#17302c" flood-opacity="0.22"/></filter></defs>
+  <g font-family="'Atkinson Hyperlegible Next','Segoe UI',Roboto,Arial,sans-serif">
+    <rect x="20" y="14" width="260" height="366" rx="6" fill="#fff" filter="url(#s)"/>
+    <rect x="40" y="40" width="26" height="7" rx="3.5" fill="#17302c"/><rect x="40" y="45" width="26" height="2.2" rx="1.1" fill="#c4912f"/>
+    <text x="72" y="48" font-size="11" font-weight="700" fill="#17302c">Musterverein e. V.</text>
+    <g fill="#cbd6d0"><rect x="196" y="38" width="64" height="4" rx="2"/><rect x="212" y="46" width="48" height="4" rx="2"/><rect x="204" y="54" width="56" height="4" rx="2"/></g>
+    <text x="40" y="92" font-size="10" font-weight="700" fill="#17302c">Demo Bäckerei am Dom</text>
+    <text x="40" y="105" font-size="9" fill="#4a5f5a">Hohe Straße 12</text>
+    <text x="40" y="117" font-size="9" fill="#4a5f5a">50667 Köln</text>
+    <text x="200" y="146" font-size="9" fill="#4a5f5a">Köln, 15. Dezember</text>
+    <text x="40" y="174" font-size="9.5" fill="#17302c">Liebe Gastgeberin, lieber Gastgeber,</text>
+    <g fill="#dfe7e3">
+      <rect x="40" y="188" width="220" height="5" rx="2.5"/><rect x="40" y="199" width="205" height="5" rx="2.5"/><rect x="40" y="210" width="214" height="5" rx="2.5"/>
+      <rect x="40" y="230" width="220" height="5" rx="2.5"/><rect x="40" y="241" width="190" height="5" rx="2.5"/><rect x="40" y="252" width="210" height="5" rx="2.5"/>
+      <rect x="40" y="272" width="200" height="5" rx="2.5"/><rect x="40" y="283" width="160" height="5" rx="2.5"/>
+    </g>
+    <text x="40" y="318" font-size="9.5" fill="#17302c">Mit herzlichen Grüßen</text>
+    <path d="M42 342 c 10 -14 18 6 28 -6 s 16 8 26 -4" fill="none" stroke="#1f5c55" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="246" cy="338" r="16" fill="#c4912f" fill-opacity="0.18"/><text x="236" y="344" font-size="16">♥</text>
+  </g>
+</svg>

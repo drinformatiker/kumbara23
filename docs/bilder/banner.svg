@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="QutîyaXeri – Spendenboxen verwalten">
+  <defs>
+    <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f5c55"/>
+      <stop offset="1" stop-color="#143f3a"/>
+    </linearGradient>
+    <radialGradient id="muenze" cx="0.35" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#f0cc7a"/>
+      <stop offset="0.6" stop-color="#c4912f"/>
+      <stop offset="1" stop-color="#8a6420"/>
+    </radialGradient>
+    <pattern id="raster" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="360" rx="24" fill="url(#hg)"/>
+  <rect width="1200" height="360" rx="24" fill="url(#raster)"/>
+
+  <!-- angedeutete Straßen -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-linecap="round">
+    <path d="M700 380 C 760 260, 860 220, 1210 170" stroke-width="18"/>
+    <path d="M820 -20 C 860 120, 980 200, 1000 380" stroke-width="10"/>
+    <path d="M640 120 C 760 140, 900 90, 1210 60" stroke-width="8"/>
+  </g>
+
+  <!-- Pins -->
+  <g>
+    <g transform="translate(905 92)">
+      <path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28.4 17 42.5 17 42.5S32.5 28.4 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5z" fill="#2e7d32" stroke="#fff" stroke-width="2"/>
+      <circle cx="17" cy="16.5" r="9" fill="#fff"/><rect x="11" y="13.5" width="12" height="4.5" rx="2.2" fill="#17302c"/>
+    </g>
+    <g transform="translate(1010 190) scale(1.25)">
+      <path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28.4 17 42.5 17 42.5S32.5 28.4 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5z" fill="#b42318" stroke="#fff" stroke-width="2"/>
+      <circle cx="17" cy="16.5" r="9" fill="#fff"/><rect x="11" y="13.5" width="12" height="4.5" rx="2.2" fill="#17302c"/>
+    </g>
+    <g transform="translate(790 220)">
+      <path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28.4 17 42.5 17 42.5S32.5 28.4 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5z" fill="#b54708" stroke="#fff" stroke-width="2"/>
+      <circle cx="17" cy="16.5" r="9" fill="#fff"/><rect x="11" y="13.5" width="12" height="4.5" rx="2.2" fill="#17302c"/>
+    </g>
+    <g transform="translate(1100 70)">
+      <path d="M17 1.5C8.4 1.5 1.5 8.3 1.5 16.8 1.5 28.4 17 42.5 17 42.5S32.5 28.4 32.5 16.8C32.5 8.3 25.6 1.5 17 1.5z" fill="#2e7d32" stroke="#fff" stroke-width="2"/>
+      <circle cx="17" cy="16.5" r="9" fill="#fff"/><rect x="11" y="13.5" width="12" height="4.5" rx="2.2" fill="#17302c"/>
+    </g>
+  </g>
+
+  <!-- Markenzeichen: Münze fällt in den Schlitz -->
+  <g transform="translate(80 108)">
+    <circle cx="72" cy="22" r="26" fill="url(#muenze)"/>
+    <circle cx="72" cy="22" r="18" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="2"/>
+    <rect x="12" y="70" width="120" height="22" rx="11" fill="#0d2420"/>
+    <rect x="12" y="86" width="120" height="6" rx="3" fill="#c4912f"/>
+  </g>
+
+  <text x="250" y="168" font-family="'Atkinson Hyperlegible Next','Atkinson Hyperlegible','Segoe UI',Roboto,Arial,sans-serif" font-size="76" font-weight="700" fill="#ffffff">QutîyaXeri</text>
+  <text x="252" y="222" font-family="'Atkinson Hyperlegible Next','Atkinson Hyperlegible','Segoe UI',Roboto,Arial,sans-serif" font-size="28" fill="#dcebe6">Spendenboxen auf der Karte verwalten</text>
+  <text x="252" y="262" font-family="'Atkinson Hyperlegible Next','Atkinson Hyperlegible','Segoe UI',Roboto,Arial,sans-serif" font-size="22" fill="#c4912f">Leerungen planen · Vorstand erinnern · Danke sagen</text>
+</svg>
